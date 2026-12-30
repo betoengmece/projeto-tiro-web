@@ -121,12 +121,27 @@ export async function prepare(){
  cc.fillStyle=pen;cc.fillRect(0,0,160,160);shade=cc.canvas
  atlas(d);variants()
 }
-function sprite(c,o,x,y,s,t,alpha){
+function sprite(c,o,x,y,s,t,alpha,dpr){
  let a=sprites[o.k+9*o.variant],w=s*o.w,h=w*a.height/a.width
  y+=w*[.052,.085,.035,.047,.132,.04,.065,.055,.036][o.k]
- if(o.k===2||o.k===5||o.k===4) x+=.008*w*sin(1.41*t+o.x)
  c.globalAlpha=alpha
- if(o.m){c.save();c.translate(x,y);c.scale(-1,1);c.drawImage(a,-w*.5,-h,w,h);c.restore()}
+ if((o.k===2||o.k===5||o.k===4)&&h>=24){
+  // A metade inferior fica fixa. Alinhar a junção a um pixel físico
+  // evita linhas entre as duas partes durante o movimento da câmera.
+  const mid=Math.round((y-h*.5)*dpr)/dpr
+  const top=mid-(y-h), cut=a.height*top/h
+  const phase=t*1.38-.27*o.x-.14*o.z
+  const wind=.78*sin(phase)+.22*sin(2.31*phase+o.z)
+  const sway=w*(o.k===4?.006:o.k===5?.009:.012)*wind
+  c.save()
+  c.translate(x,mid)
+  if(o.m)c.scale(-1,1)
+  c.drawImage(a,0,cut,a.width,a.height-cut,-w*.5,0,w,y-mid)
+  // Inclinação horizontal nula na junção, máxima no topo.
+  c.transform(1,0,(o.m?1:-1)*sway/top,1,0,0)
+  c.drawImage(a,0,0,a.width,cut,-w*.5,-top,w,top)
+  c.restore()
+ }else if(o.m){c.save();c.translate(x,y);c.scale(-1,1);c.drawImage(a,-w*.5,-h,w,h);c.restore()}
  else c.drawImage(a,x-w*.5,y-h,w,h)
  c.globalAlpha=1
 }
@@ -157,6 +172,7 @@ export function landscape(back,front,S,ox,oy,p,W,H,t){
  }
  prefetch(x0,x1,z0,z1)
  if(frontUsed){front.clearRect(0,0,W,H);frontUsed=false}
+ const dpr=back.getTransform().d
  const px=ox+p.x*S,py=oy+p.z*row
  for(let o of visible(x0,x1,z0,z1)){
  let w=o.w*S,x=ox+o.x*S,y=oy+o.z*row,tall=w*sprites[o.k].height/sprites[o.k].width
@@ -165,7 +181,7 @@ export function landscape(back,front,S,ox,oy,p,W,H,t){
  let cover=depth>p.z+.08
  let fade=cover&&abs(x-px)<w*.47+S*.46&&y-py<tall
  if(cover)frontUsed=true
- sprite(cover?front:back,o,x,y,S,t,fade?.48:1)
+ sprite(cover?front:back,o,x,y,S,t,fade?.48:1,dpr)
  }
 }
 export function mapView(c,p){
