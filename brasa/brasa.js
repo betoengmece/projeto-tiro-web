@@ -1,10 +1,10 @@
 import {energy,loot,nextRepair,pulse,replace} from './gear.js?v=estacao'
-import {prepare,landscape,collide,mapView,bounds,terrain} from './world.js?v=estacao'
+import {prepare,landscape,collide,mapView,bounds,terrain} from './world.js?v=arte'
 import {flame} from './fire.js?v=piloto'
 import {workshop} from './workshop.js?v=estacao'
 import {bake,glow,setText,quality} from './perf.js?v=estacao'
-import {enemies} from './inimigos.js?v=estacao'
-import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal} from './estacao.js'
+import {enemies} from './inimigos.js?v=arte'
+import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal} from './estacao.js?v=arte'
 import * as T from './three.module.min.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
 const {sin,cos,PI,abs,min,max,sqrt,atan2}=Math,clamp=(x,a=0,b=1)=>max(a,min(x,b)),ease=a=>(a=clamp(a))*a*(3-2*a)

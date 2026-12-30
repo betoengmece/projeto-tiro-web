@@ -1,4 +1,4 @@
-import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js'
+import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=arte'
 const {sin,cos,min,max,abs,floor,ceil,PI,hypot}=Math
 export const X=54,Z=68
 export const bounds=x=>inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}
@@ -105,10 +105,17 @@ for(let z=AREA.z0;z<=AREA.z1;z+=4.4)for(const x of [AREA.x0-3.5,AREA.x1+3.5])sta
 station(0,-171,-12,6,true,30);station(0,-183,-11,5.5,true,30);station(0,-184,12,6,true,30)
 station(0,-172,14,4.6,true,27,'s0');station(1,-188,-2,3.6,true,28,'s1');station(0,-208,13,4.8,true,27,'s2')
 station(1,-220,-16,3.8,true,28,'s3');station(0,-235,-14,5.5,true,30);station(0,-216,8,5,true,30)
-for(let i=0;i<34;i++){
+// Sucata, pedras e mato em grupos, como na estrada. Só o que é grande bloqueia o caminho.
+for(let i=0;i<60;i++){
  const x=AREA.x0+rand()*80,z=AREA.z0+rand()*60
- if(abs(z)<6||around(x,z,4,4).some(o=>hypot(o.x-x,o.z-z)<3.4))continue
- const k=rand()<.6?7:6;station(k,x,z,1.6+rand()*1.5,true,rand()<.35?29:undefined)
+ if(abs(z)<6||abs(x-CANAL.x)<6||around(x,z,4,4).some(o=>hypot(o.x-x,o.z-z)<3.4))continue
+ const k=[7,6,3,7,8,1,6,0][floor(rand()*8)];station(k,x,z,(k===7||k===6?1.7:2.6)+rand()*1.3,true)
+ if(rand()<.7)station(4,x+rand()*2.4-1.2,z+1,1+rand(),false)
+}
+for(let i=0;i<230;i++){
+ const x=AREA.x0+rand()*80,z=AREA.z0+rand()*60
+ if(abs(x-CANAL.x)<4.4||keep.some(a=>hypot(a.x-x,a.z-z)<2))continue
+ station(rand()<.62?4:7,x,z,.45+rand()*.8,false)
 }
 export const terrain={all,around,bend,region,refresh}
 function bitmap(w,h=w){let e=document.createElement('canvas');e.width=w;e.height=h;return e.getContext('2d')}
@@ -138,15 +145,46 @@ function tile(i,j){
  tiles.set(id,c.canvas);if(tiles.size>capacity)tiles.delete(tiles.keys().next().value)
  return c.canvas
 }
-// Chão da estação: terra seca com placas de concreto.
+// Chão da estação: placas recortadas do próprio asfalto pintado, com juntas, óleo, grelhas e mato.
 function paving(c,i,j,n,h){
- c.fillStyle='rgba(84,74,66,.74)';c.fillRect(0,0,n,h)
  let s=abs(i*97+j*57)+11
  const next=()=>(s=s*16807%2147483647)/2147483647
- for(let a=0;a<4;a++)for(let b=0;b<3;b++){
-  if(next()<.45)continue
-  c.fillStyle='rgba('+(next()<.5?'150,146,136':'118,112,102')+',.55)';c.fillRect(a*162+3,b*156+3,156,150)
-  c.strokeStyle='rgba(30,26,22,.55)';c.lineWidth=2;c.strokeRect(a*162+3,b*156+3,156,150)
+ for(let k=0;k<30;k++)next()
+ c.fillStyle='rgba(78,62,48,.55)';c.fillRect(0,0,n,h)
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++){
+  const x=a*216,y=b*156
+  if(next()<.2)continue
+  const w=216,hh=156
+  c.save();c.beginPath()
+  // Cantos quebrados e irregulares.
+  const q=()=>3+next()*(next()<.2?38:8)
+  c.moveTo(x+q(),y+3);c.lineTo(x+w-q(),y+4);c.lineTo(x+w-3,y+q());c.lineTo(x+w-4,y+hh-q());c.lineTo(x+w-q(),y+hh-3);c.lineTo(x+q(),y+hh-4);c.lineTo(x+3,y+hh-q());c.lineTo(x+4,y+q());c.closePath()
+  c.save();c.clip()
+  // Metades do asfalto sem as faixas pintadas.
+  c.drawImage(road,(next()<.5?185:545)+next()*30,next()*690,220,270,x,y,w,hh)
+  c.fillStyle='rgba('+(next()<.5?'158,140,112':'96,104,104')+',.2)';c.fillRect(x,y,w,hh)
+  c.restore()
+  c.strokeStyle='rgba(22,17,12,.75)';c.lineWidth=4;c.stroke();c.restore()
+  c.strokeStyle='rgba(214,194,154,.28)';c.lineWidth=2;c.beginPath();c.moveTo(x+10,y+7);c.lineTo(x+w-12,y+8);c.stroke()
+ }
+ for(let k=0;k<3;k++){
+  const x=60+next()*(n-120),y=50+next()*(h-100),r=20+next()*40,g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,next()<.6?'rgba(14,10,8,.55)':'rgba(142,78,36,.5)');g.addColorStop(1,'rgba(20,14,8,0)')
+  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ }
+ if(next()<.3){
+  const x=50+next()*(n-180),y=50+next()*(h-140)
+  c.fillStyle='#5c4a3a';c.fillRect(x,y,104,66);c.fillStyle='#120f0c';c.fillRect(x+8,y+8,88,50)
+  c.fillStyle='#8a735a';for(let k=0;k<7;k++)c.fillRect(x+14+k*12,y+8,5,50)
+ }
+ for(let k=0;k<26;k++){
+  const x=next()*n,y=next()*h,a=1.5+next()*5
+  c.fillStyle='#17120d99';c.beginPath();c.ellipse(x+2,y+2,a,a*.7,0,0,7);c.fill()
+  c.fillStyle=['#8d8578','#6f665a','#a0624a'][k%3];c.beginPath();c.ellipse(x,y,a,a*.7,next()*3,0,7);c.fill()
+ }
+ for(let k=0;k<9;k++){
+  const x=20+next()*(n-40),y=20+next()*(h-40)
+  for(let m=0;m<9;m++){c.strokeStyle=m%2?'#66723c':'#8a8a4c';c.lineWidth=2.2;c.beginPath();c.moveTo(x+m*2-9,y);c.quadraticCurveTo(x+m*2-9,y-9,x+m*3-13+next()*5,y-8-next()*11);c.stroke()}
  }
 }
 // O cenário não anda, então a sombra dele fica gravada no próprio pedaço de chão.
