@@ -1,15 +1,19 @@
 import {prepare,landscape,collide,mapView,X,Z} from './world.js'
 import {flame} from './fire.js'
 import {workshop} from './workshop.js'
+import {bake,glow,setText,quality} from './perf.js'
 import * as T from './three.module.min.js'
-const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d'),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
+const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
 const {sin,cos,PI,abs,min,max,sqrt,atan2}=Math,clamp=(x,a=0,b=1)=>max(a,min(x,b)),ease=a=>(a=clamp(a))*a*(3-2*a)
 const sun=new T.DirectionalLight(0xffecc8,2.35),heat=new T.PointLight(0xff5c11,0,5)
 sun.position.set(-6,10,4);scene.add(sun,heat,new T.HemisphereLight(0xfff6e2,0xbca4a3,1.56))
 function put(p,o,x,y,z){p.add(o);o.position.set(x,y,z);return o}
-const group=(p,x=0,y=0,z=0)=>put(p,new T.Group(),x,y,z),sphere=new T.SphereGeometry(1,gl?28:12,gl?18:8),materials={}
+const group=(p,x=0,y=0,z=0)=>put(p,new T.Group(),x,y,z),sphere=new T.SphereGeometry(1,gl?28:12,gl?18:8),materials={},finePointer=matchMedia('(pointer:fine)')
+// Peças pequenas usam menos polígonos; na tela elas têm poucos pixels.
+const smallSphere=gl?new T.SphereGeometry(1,20,12):sphere,tinySphere=gl?new T.SphereGeometry(1,14,9):sphere
 function ell(p,c,x,y,z,a,b=a,d=a,g=sphere){
- let m=materials[c]??=new T.MeshStandardMaterial({color:c,roughness:.86})
+ let m=materials[c]??=new T.MeshStandardMaterial({color:c,roughness:.86,userData:{liso:true}})
+ if(g===sphere){let s=max(a,b,d);if(s<.1)g=tinySphere;else if(s<.25)g=smallSphere}
  let o=put(p,new T.Mesh(g,m),x,y,z);o.scale.set(a,b,d);return o
 }
 const player=group(scene),hero=group(player),chest=group(hero,0,1,0),face=group(chest,0,1,-.05)
@@ -190,6 +194,11 @@ const p=player.position,q=pet.position,item=new T.Vector3(1.1,0,.05)
 let W,H,D,S,ox,oy,zoom=1,focusX=0,focusZ=0,t=0,vx=0,vz=0,start=-1,held=false,power=0,pose=0,walk=null,aim=null,dx=0,dz=0,view=0,fireAngle=1.52,dir=1.52
 const keys=new Set(),hint=$('hint'),equip=$('equip'),button=$('fire'),stick=$('stick'),nub=$('nub')
 const screen=o=>[ox+S*o.x,oy+S*(.72*o.z-.694*(o.y||0))]
+const tipAt=new T.Vector3(),tipAxis=new T.Vector3(),scratch=new T.Vector3(),turnAt=new T.Quaternion()
+function nozzle(){
+ muzzle.getWorldPosition(tipAt);tipAxis.set(0,-1,0).applyQuaternion(muzzle.getWorldQuaternion(turnAt))
+ return {tip:tipAt,axis:tipAxis}
+}
 const shop=workshop(restart),bot=group(scene),shell=group(bot,0,.96,0),drop=group(scene),pack=$('pack')
 const mint=0x52ffda,ivory=0xefe8cd
 ell(shell,steel,0,0,0,.65,.51,.52)
@@ -216,6 +225,8 @@ for(let i of [-1,1])for(let j=-2;j<=2;j++){
  block(drop,brass,i*.374,j*.122,0,.05,.037,.039)
  block(drop,brass,j*.122,i*.368,0,.037,.05,.039)
 }
+// Tudo montado: junta as peças fixas. O modo sem WebGL usa as peças originais.
+if(gl)bake(scene)
 let hp=100,respawn=0,hit=0,born=0,auto=false,burst=[],timer=0
 function resetBot(){
  bot.visible=drop.visible=false;hp=100;respawn=hit=born=timer=0;auto=false;burst=[];pack.hidden=true;shop.close()
@@ -231,7 +242,7 @@ function spawn(){
 function tick(dt){
  if(!playable())return
  pack.hidden=!shop.data.owned
- pack.textContent='Inventário · '+(100+shop.data.boost)+'%'
+ setText(pack,'Inventário · '+(100+shop.data.boost)+'%')
  if(!bot.visible&&!drop.visible&&t>=respawn&&(!born||Math.hypot(p.x-bot.position.x,p.z-bot.position.z)>18))spawn()
  let b=bot.position,range=Math.hypot(b.x-p.x,b.z-p.z)
  if(bot.visible){
@@ -242,7 +253,7 @@ function tick(dt){
  bot.rotation.y=atan2(p.x-b.x,p.z-b.z)*.72
  if(range>4.45){let k=dt*1.66/range;b.x+=(p.x-b.x)*k;b.z+=(p.z-b.z)*k}
  if(power>.1&&t-born>.42){
- let tip=muzzle.getWorldPosition(new T.Vector3()),axis=new T.Vector3(0,-1,0).applyQuaternion(muzzle.getWorldQuaternion(new T.Quaternion()))
+ let {tip,axis}=nozzle()
  let x=b.x-tip.x,z=b.z-tip.z,along=x*axis.x+z*axis.z,side=Math.abs(x*axis.z-z*axis.x)
  const jetStats=flame(power,shop.data.boost)
  if(along>-.58&&along<jetStats.reach+.51&&side<.65+.14*max(0,along)){
@@ -262,8 +273,8 @@ function tick(dt){
  }
  }
  for(let s of burst){s.life-=dt;s.x+=cos(s.a)*s.v*dt;s.z+=sin(s.a)*s.v*dt;s.y+=dt*(s.life*11-5)}
- burst=burst.filter(s=>s.life>0)
- hint.textContent=drop.visible?'Caminhe até o chip':!bot.visible?'Explore a estrada':shop.data.owned?'Segure a chama para atacar':matchMedia('(pointer:fine)').matches?'WASD para andar · Segure espaço para atacar':'Segure a chama para atacar'
+ if(burst.length)burst=burst.filter(s=>s.life>0)
+ setText(hint,drop.visible?'Caminhe até o chip':!bot.visible?'Explore a estrada':shop.data.owned?'Segure a chama para atacar':finePointer.matches?'WASD para andar · Segure espaço para atacar':'Segure a chama para atacar')
 }
 function labels(){
  if(!playable())return
@@ -291,12 +302,15 @@ function toggleMap(){
 }
 $('atlas').onclick=toggleMap;$('resume').onclick=toggleMap
 mapShade.onclick=e=>{if(e.target===mapShade)toggleMap()}
+let redraw=true
+const detail=quality(size)
 function size(){
- W=innerWidth;H=innerHeight;D=min(2,devicePixelRatio)
+ W=innerWidth;H=innerHeight;D=detail.ratio(W,H);redraw=true
  for(let a of [back,c,front]){a.canvas.width=W*D;a.canvas.height=H*D;a.setTransform(D,0,0,D,0,0)}
+ back.fillStyle='#162832';back.fillRect(0,0,W,H)
  r.setPixelRatio(D);r.setSize(W,H,false)
 }
-size();window.onresize=size
+size();window.onresize=()=>{detail.reset(true);size()}
 function frameCamera(){
  let unit=min(W/9.2,H/11.7),travel=start<0?0:ease((t-start-3.55)/1.2)
  S=(unit+(min(W/11.6,H/13.8)-unit)*travel)*zoom
@@ -366,9 +380,9 @@ function update(dt){
  let age=start<0?-1:t-start,locked=age>=0&&age<3.85,attached=age>=1.18
  if(playable()&&button.hidden){
  button.hidden=stick.hidden=false;$('hud').className='play'
- hint.textContent=matchMedia('(pointer:fine)').matches?'WASD para andar · Segure o mouse para mirar e disparar':'Segure e arraste para mirar'
+ hint.textContent=finePointer.matches?'WASD para andar · Segure o mouse para mirar e disparar':'Segure e arraste para mirar'
  }
- if(locked&&attached)hint.textContent='Brasa  ·  Encaixe externo  ·  1×'
+ if(locked&&attached)setText(hint,'Brasa  ·  Encaixe externo  ·  1×')
  let key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b)),mx=dx+key('D','Right')-key('A','Left'),mz=dz+key('S','Down')-key('W','Up'),len=max(1,Math.hypot(mx,mz))
  let firing=locked?age>1.97&&age<3.62:playable()&&held
  let u=1-Math.exp(-dt*16)
@@ -407,21 +421,17 @@ function update(dt){
  legs.forEach((o,i)=>{o.rotation.x=gait*(i?1:-1)*.79;arms[i].rotation.x=-o.rotation.x})
  body.position.y=.69+.025*sin(4*t)+.08*abs(gait);tail.rotation.y=.93+.49*sin(4*t);head.rotation.set(-.46,.12*sin(t*2),.12*cos(t*2));eyes.forEach(o=>o.scale.y=1-.93*Math.pow(max(0,cos(t*2.3)),90))
  upper.visible=lower.visible=attached;relic.visible=!attached
- let dest=upper.getWorldPosition(new T.Vector3()),rot=upper.getWorldQuaternion(new T.Quaternion())
+ if(!attached){
+ let dest=upper.getWorldPosition(scratch),rot=upper.getWorldQuaternion(turnAt)
  relic.position.set(item.x-.59,.49+sin(t*2.6)*.075,item.z).lerp(dest,lift)
  relic.position.y+=sin(lift*PI)*.88
  relic.rotation.set(-.38,.25,1.46);relic.quaternion.slerp(rot,lift);loose.rotation.x=-.59*lift
  relic.scale.setScalar(1.34-.34*lift)
+ }
  zoom=1+show*((W/H<.8?.38:.54)-.29*ease((age-1.55)/.52))
  focusX=show*(p.x+.26+1.85*pose);focusZ=show*.4
 }
-function glow(ctx,x,y,rx,ry,col){
- ctx.save();ctx.translate(x,y);ctx.scale(rx,ry)
- let g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col);g.addColorStop(1,'transparent')
- ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
-}
 function ground(){
- back.clearRect(0,0,W,H)
  landscape(back,front,S,ox,oy,p,W,H,t)
  for(let o of [p,q,item]){
  if(o===item&&start>=0&&t-start>1.1)continue
@@ -435,8 +445,14 @@ function ground(){
  }
  }
 }
+const edgeF=new Float64Array(39),edgeA=new Float64Array(39),edgeB=new Float64Array(39),flameFills=new Map()
+function flameFill(color){
+ let g=flameFills.get(color)
+ if(!g){g=c.createLinearGradient(0,0,1,0);g.addColorStop(0,color);g.addColorStop(.62,color);g.addColorStop(1,color.slice(0,7)+'70');flameFills.set(color,g)}
+ return g
+}
 function jet(){
- let tip=muzzle.getWorldPosition(new T.Vector3()),axis=new T.Vector3(0,-1,0).applyQuaternion(muzzle.getWorldQuaternion(new T.Quaternion()))
+ let {tip,axis}=nozzle()
  const jetStats=flame(power,shop.data.boost)
  heat.position.copy(tip).addScaledVector(axis,.32);heat.intensity=jetStats.intensity*(4+sin(t*44))
  if(power<.01||!lower.visible)return
@@ -449,17 +465,23 @@ function jet(){
  for(let i=0;i<7;i++)glow(c,i*.135,0,.34,.28+i*.16,'#fa420034')
  c.globalCompositeOperation='source-over'
  // Advected ridges and individual curving tongues all originate at the nozzle.
+ const lean=.28*cos(A)
  function ribbon(j,start,end,radius,off,color){
- let drift=t*13+j*8
- let pts=[],other=[]
- for(let i=0;i<=38;i++){
- let u=i/38,f=start+(end-start)*u,z=f*12-drift
- let a=f*(.065*sin(z)+.055*sin(2.13*z+j)+.022*sin(z*4.3))+off*f*(.36+.64*u)-.28*f*f*cos(A)
+ // Mesma densidade de pontos por comprimento: línguas curtas pedem menos pontos.
+ let drift=t*13+j*8,steps=start>0?22:38,span=end-start
+ for(let i=0;i<=steps;i++){
+ let u=i/steps,f=start+span*u,z=f*12-drift
+ let a=f*(.065*sin(z)+.055*sin(2.13*z+j)+.022*sin(z*4.3))+off*f*(.36+.64*u)-lean*f*f
  let w=radius*(.15+1.45*f)*Math.pow(1-u,.82)*(.89+.16*cos(z*2)+.08*sin(z*5))
  if(start>0)w*=min(1,u*6)*(.65+.35*sin(PI*u))
- pts.push([f,a+w]);other.push([f,a-w])
+ edgeF[i]=f;edgeA[i]=a+w;edgeB[i]=a-w
  }
- let grad=c.createLinearGradient(start,0,end,0);grad.addColorStop(0,color);grad.addColorStop(.62,color);grad.addColorStop(1,color.slice(0,7)+"70");c.fillStyle=grad;c.beginPath();for(let [u,v] of pts.concat(other.reverse()))c.lineTo(u,v);c.closePath();c.fill()
+ c.beginPath()
+ for(let i=0;i<=steps;i++)c.lineTo(edgeF[i],edgeA[i])
+ for(let i=steps;i>=0;i--)c.lineTo(edgeF[i],edgeB[i])
+ c.closePath()
+ // O degradê vai de 0 a 1 e é esticado até a língua, assim um só serve para todas.
+ c.save();c.translate(start,0);c.scale(span,1);c.fillStyle=flameFill(color);c.fill();c.restore()
  }
  for(let [layer,col] of ['#e72b09dc','#ff6611','#ffb619','#fff36a','#fffce6'].entries()){
  let h=1-layer*.137
@@ -481,11 +503,13 @@ function jet(){
 }
 function overlay(){
  c.clearRect(0,0,W,H)
+ c.fillStyle='#ffeda2'
  for(let j=0;j<52;j++){
  let a=(j*.647+t*.023)%1
- c.fillStyle='rgba(255,237,162,'+(.25+.23*sin(j+t*2))+')'
+ c.globalAlpha=.25+.23*sin(j+t*2)
  c.beginPath();c.arc(W*((j*.373+.027*sin(j+t))%1),H*(1-a),1+j%3*.45,0,7);c.fill()
  }
+ c.globalAlpha=1
  if(start<0){
  let [x,y]=screen(item);y-=S*(1.39+.065*sin(t*4))
  c.save();c.translate(x,y);c.rotate(PI/4);c.fillStyle='#412813';c.strokeStyle='#ffe284';c.lineWidth=2.6;c.fillRect(-11,-11,22,22);c.strokeRect(-11,-11,22,22);c.fillStyle='#ffcb4d';c.fillRect(-5,-5,10,10);c.restore()
@@ -496,22 +520,32 @@ function overlay(){
  }
  let a=(t-start-1.16)*2
  if(start>=0&&a>=0&&a<1){
- let [x,y]=screen(lower.getWorldPosition(new T.Vector3()))
+ let [x,y]=screen(lower.getWorldPosition(scratch))
  c.globalAlpha=1-a;glow(c,x,y,S,S,'#ffde87')
  for(let j=0;j<27;j++){let d=j*3.882,s=S*(.52+.53*sin(j*7));c.strokeStyle='#fffac5';c.lineWidth=2;c.beginPath();c.moveTo(x+a*cos(d)*s,y+a*sin(d)*s);c.lineTo(x+cos(d)*(a+.17)*s,y+sin(d)*(a+.17)*s);c.stroke()}
  c.globalAlpha=1
  }
  jet()
 }
-document.addEventListener('visibilitychange',()=>{clearInput();last=performance.now()})
+document.addEventListener('visibilitychange',()=>{clearInput();detail.reset(true);last=performance.now()})
 let last=performance.now()
+// Telas de 120 Hz ou mais desenham um quadro sim, outro não: metade do gasto, ainda a 60 fps ou mais.
+const MIN_FRAME=10.5
 function loop(now){
+ if(now-last<MIN_FRAME&&!redraw){requestAnimationFrame(loop);return}
+ let interval=now-last
  let elapsed=clamp((now-last)/1000,0,1.65);last=now
- if(!mapShade.hidden||shop.open){requestAnimationFrame(loop);return}
+ if(!mapShade.hidden||shop.open){
+ detail.reset()
+ if(redraw)draw()
+ requestAnimationFrame(loop);return
+ }
+ detail.sample(interval)
  let count=Math.ceil(elapsed*30)
  for(let i=0;i<count&&!shop.open;i++){let dt=elapsed/count;t+=dt;update(dt);tick(dt)}
- frameCamera();ground();overlay();labels();r.render(scene,cam);requestAnimationFrame(loop)
+ draw();requestAnimationFrame(loop)
 }
+function draw(){redraw=false;frameCamera();ground();overlay();labels();r.render(scene,cam)}
 prepare().then(()=>{restart();requestAnimationFrame(loop)}).catch(err=>{console.error(err);hint.textContent='Não foi possível abrir a estrada. Recarregue a página.'})
 function software(canvas){
  const c=canvas.getContext('2d'),f=document.createElement('canvas'),g=f.getContext('2d')

@@ -5,12 +5,13 @@ const region=(x,z)=>z< -35?0:z>35?4:x< -14?1:x>14?3:2
 const bend=z=>5.4*sin(z*.072)-2.3*sin(z*.168)-.34
 let seed=35442
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-const chunk=12,chunks=new Map(),all=[]
+const chunk=12,chunks=new Map(),all=[],cell=(i,j)=>(i+512)*1024+j+512
+let version=0
 function around(x,z,rx,rz){
  const out=[]
  for(let j=floor((z-rz)/chunk);j<=floor((z+rz)/chunk);j++)
  for(let i=floor((x-rx)/chunk);i<=floor((x+rx)/chunk);i++){
- const a=chunks.get(i+','+j)
+ const a=chunks.get(cell(i,j))
  if(a)out.push(...a)
  }
  return out
@@ -18,10 +19,13 @@ function around(x,z,rx,rz){
 function place(k,x,z,w,m=false,obstacle=true){
  let r=w*[.33,.32,.115,.32,0,.11,.21,.31,.09][k]
  let obj={x,z,k,w,m,r:obstacle?r:0,variant:abs(floor(x*17+z*29))%3}
- const id=floor(x/chunk)+','+floor(z/chunk)
+ const id=cell(floor(x/chunk),floor(z/chunk))
  if(!chunks.has(id))chunks.set(id,[])
  chunks.get(id).push(obj);all.push(obj)
+ refresh()
 }
+// Chame depois de mudar o cenário (incluir, mover ou tirar objetos): refaz chão, sombras e lista visível.
+function refresh(){version++}
 export function collide(p,size=.45){
  for(let o of around(p.x,p.z,4,4)){
  if(!o.r)continue
@@ -67,13 +71,14 @@ for(let i=0;i<620;i++){
  let x=rand()*118-59,z=rand()*146-73
  if(abs(x-bend(z))>3.28)place(rand()<.74?4:7,x,z,rand()*.92+.45,false,false)
 }
-export const terrain={all,around,bend,region}
+export const terrain={all,around,bend,region,refresh}
 function bitmap(w,h=w){let e=document.createElement('canvas');e.width=w;e.height=h;return e.getContext('2d')}
 function load(url){return new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url})}
 const tiles=new Map(),sprites=[]
+let tilesVersion=-1,capacity=27
 let meadow,road,shade
 function tile(i,j){
- let id=i+','+j
+ let id=cell(i,j)
  if(tiles.has(id)){let v=tiles.get(id);tiles.delete(id);tiles.set(id,v);return v}
  const n=648,h=468,c=bitmap(n,h)
  c.save();if(i%2){c.translate(n,0);c.scale(-1,1)}if(j%2){c.translate(0,h);c.scale(1,-1)}
@@ -89,8 +94,20 @@ function tile(i,j){
  let tone=(x,z)=>'rgba('+(z>32?'14,76,74':x>12?'255,158,57':'237,246,125')+',0.065)'
  wash.addColorStop(0,tone(i*12,j*12));wash.addColorStop(1,tone(i*12+12,j*12+12))
  c.fillStyle=wash;c.fillRect(0,0,n,h)
- tiles.set(id,c.canvas);if(tiles.size>27)tiles.delete(tiles.keys().next().value)
+ shadows(c,i,j,n/chunk,h/chunk)
+ tiles.set(id,c.canvas);if(tiles.size>capacity)tiles.delete(tiles.keys().next().value)
  return c.canvas
+}
+// O cenário não anda, então a sombra dele fica gravada no próprio pedaço de chão.
+function shadows(c,i,j,sx,sz){
+ for(let o of around((i+.5)*chunk,(j+.5)*chunk,chunk/2+6,chunk/2+9).sort((a,b)=>a.z-b.z)){
+ let w=o.w*sx,x=(o.x-i*chunk)*sx,y=(o.z-j*chunk)*sz
+ let tree=[2,5,8].includes(o.k)
+ c.globalAlpha=tree?.67:.74
+ c.drawImage(shade,x-w*.44,y-w*(tree?.29:.31),w*1.02,w*.39)
+ if(tree){c.globalAlpha=.26;c.drawImage(shade,x-w*.29,y-w*.41,w*.99,w*.46)}
+ }
+ c.globalAlpha=1
 }
 export async function prepare(){
  let [a,b,d]=await Promise.all(['meadow.webp','road.webp','props.webp'].map(load))
@@ -114,30 +131,40 @@ function sprite(c,o,x,y,s,t,alpha){
  c.globalAlpha=1
 }
 const title=document.querySelector('h1'),number=document.querySelector('header small')
-let name=-1
+let name=-1,near=null,frontUsed=true
+// Lista de objetos perto da câmera: só é refeita quando a câmera sai da folga de 3 unidades.
+function visible(x0,x1,z0,z1){
+ if(!near||near.version!==version||x0<near.x0||x1>near.x1||z0<near.z0||z1>near.z1){
+ near={version,x0:x0-3,x1:x1+3,z0:z0-3,z1:z1+3}
+ near.list=around((x1+x0)/2,(z0+z1)/2,(x1-x0)/2+8,(z1-z0)/2+17).filter(o=>o.z>=near.z0-1&&o.z<=near.z1+13&&o.x>near.x0-4&&o.x<near.x1+4).sort((a,b)=>a.z-b.z)
+ }
+ return near.list
+}
+// Prepara no máximo um pedaço de chão por quadro, antes de ele aparecer na tela.
+function prefetch(x0,x1,z0,z1){
+ const a=floor((x0-4)/chunk),b=floor((x1+4)/chunk),d=floor((z0-4)/chunk),e=floor((z1+4)/chunk)
+ capacity=max(27,(b-a+1)*(e-d+1)+4)
+ for(let j=d;j<=e;j++)for(let i=a;i<=b;i++)if(!tiles.has(cell(i,j))){tile(i,j);return}
+}
 export function landscape(back,front,S,ox,oy,p,W,H,t){
  const row=S*.72,x0=-ox/S,z0=-oy/row,x1=x0+W/S,z1=z0+H/row
  let section=region(p.x,p.z)
  if(section!==name){title.textContent=zones[section];number.textContent='ROTA 07   /   '+['NORTE','OESTE','CENTRO','LESTE','SUL'][section];name=section}
+ if(tilesVersion!==version){tiles.clear();tilesVersion=version}
  for(let j=floor(z0/chunk);j<=floor(z1/chunk);j++)for(let i=floor(x0/chunk);i<=floor(x1/chunk);i++){
  let x=ox+i*chunk*S,y=oy+j*chunk*row
  back.drawImage(tile(i,j),x-.45,y-.45,chunk*S+.9,chunk*row+.9)
  }
- front.clearRect(0,0,W,H)
- const local=around((x1+x0)/2,(z0+z1)/2,(x1-x0)/2+5,(z1-z0)/2+14).filter(o=>o.z>=z0-1&&o.z<=z1+13&&o.x>x0-4&&o.x<x1+4).sort((a,b)=>a.z-b.z)
- for(let o of local){
- let w=o.w*S,x=ox+o.x*S,y=oy+o.z*row
- let tree=[2,5,8].includes(o.k)
- back.globalAlpha=tree?.67:.74
- back.drawImage(shade,x-w*.44,y-w*(tree?.29:.31),w*1.02,w*.39)
- back.globalAlpha=1
- if(tree){back.globalAlpha=.26;back.drawImage(shade,x-w*.29,y-w*.41,w*.99,w*.46);back.globalAlpha=1}
- }
- for(let o of local){
- let w=o.w*S,x=ox+o.x*S,y=oy+o.z*row
- let depth=o.z-([2,5,8].includes(o.k)?.04:.12)*o.w
+ prefetch(x0,x1,z0,z1)
+ if(frontUsed){front.clearRect(0,0,W,H);frontUsed=false}
+ const px=ox+p.x*S,py=oy+p.z*row
+ for(let o of visible(x0,x1,z0,z1)){
+ let w=o.w*S,x=ox+o.x*S,y=oy+o.z*row,tall=w*sprites[o.k].height/sprites[o.k].width
+ if(x+w*.55<0||x-w*.55>W||y+w*.14<0||y-tall>H)continue
+ let depth=o.z-(o.k===2||o.k===5||o.k===8?.04:.12)*o.w
  let cover=depth>p.z+.08
- let fade=cover&&abs(x-(ox+p.x*S))<w*.47+S*.46&&y-(oy+p.z*row)<w*sprites[o.k].height/sprites[o.k].width
+ let fade=cover&&abs(x-px)<w*.47+S*.46&&y-py<tall
+ if(cover)frontUsed=true
  sprite(cover?front:back,o,x,y,S,t,fade?.48:1)
  }
 }
