@@ -1,0 +1,92 @@
+<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover"><title>Brasa • Estrada das Ruínas</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#162832;color:white;font:600 15px system-ui}
+canvas,#bg{position:fixed;pointer-events:none}
+canvas{inset:0;width:100%;height:100%}
+
+#hud{position:fixed;inset:0;background:linear-gradient(#051e30a6,transparent 21%,transparent 69%,#071924c9);pointer-events:none}
+header{position:absolute;top:max(22px,env(safe-area-inset-top));left:6%;text-shadow:0 2px 6px #14232e}
+small{display:block;font:bold 12px monospace;color:#ffe29a;letter-spacing:2px}
+h1{font-size:clamp(21px,3.2vw,34px);margin:3px 0;letter-spacing:-1px}
+button{pointer-events:auto;border:none;font:inherit;color:white;cursor:pointer;background:#10232eee;border:1px solid #ffffff70;box-shadow:0 4px 0 #08142299;display:flex;align-items:center;justify-content:center}
+button:active{transform:translateY(3px);box-shadow:none}
+#reset{position:absolute;top:max(22px,env(safe-area-inset-top));right:6%;width:46px;height:46px;border-radius:50%}
+#bottom{position:absolute;bottom:max(6%,env(safe-area-inset-bottom));left:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:13px;text-shadow:0 2px 4px #09161d}
+#equip{padding:15px 24px;border-radius:15px;background:linear-gradient(#ffe17d,#ffa12a);color:#392114;border:2px solid #fff3b5;box-shadow:0 4px #aa471b,0 7px 16px #15162466;font-size:17px;font-weight:850;gap:10px}
+#fire,#stick{width:94px;height:94px;border-radius:50%;position:absolute;bottom:max(6%,env(safe-area-inset-bottom));right:7%;background:radial-gradient(at 50% 78%,#ff9e32,#d53b12 67%,#912c18);border:3px solid #ffe2a2;box-shadow:0 0 0 5px #311c21b8,0 5px 14px #091621}
+#fire.active{filter:brightness(1.45)}
+#stick{left:7%;background:#162a37a6;border:2px solid #fff9;display:grid;place-items:center;box-shadow:0 3px 7px #061b294d}
+#nub{width:46px;height:46px;border:2px solid #fff9;background:#e4edebbf;border-radius:50%}
+#hint{text-align:center;text-wrap:balance;max-width:90vw}
+[hidden]{display:none!important}
+.play #hint{max-width:35vw;font-size:14px}
+@media(max-width:540px){#fire,#stick{width:76px;height:76px}.play #hint{font-size:13px}}
+@media(max-height:500px){header{top:10px}#bottom{bottom:4%;gap:5px}#equip{padding:9px 15px}#fire,#stick{width:68px;height:68px}}
+</style>
+<canvas id=ground></canvas><canvas id=stage></canvas><canvas id=front></canvas><canvas id=fx></canvas>
+<div id=hud>
+<header><small>SETOR 01</small><h1>Estrada das Ruínas</h1></header>
+<button id=reset aria-label="Repetir a cena"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
+<div id=bottom><span id=hint>Carregando a estrada…</span>
+<button id=equip hidden><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none"><path d="M3 12l9-9 9 9-9 9z"/><path d="M8 12h8M12 8v8"/></svg> Equipar braço de fogo</button></div>
+<div id=stick hidden><div id=nub></div></div>
+<button id=fire aria-label="Lançar fogo" hidden><svg width="55%" height="68%" viewBox="0 0 48 56"><path fill="#fff5c6" d="M23 1C25 19 10 18 13 32Q8 30 7 22C-6 50 22 61 36 49Q51 37 36 17Q38 26 32 28Q36 12 23 1"/><path fill="#ff6a1a" d="M23 51Q12 47 20 35Q21 39 23 39Q27 36 27 29Q39 46 23 51"/></svg></button>
+</div>
+<style>
+#pack{position:fixed;right:calc(6% + 56px);top:max(22px,env(safe-area-inset-top));height:46px;border-radius:23px;padding:0 15px;font-size:14px;color:#ffe39f}
+#modal{position:fixed;overscroll-behavior:contain;inset:0;display:grid;place-items:center;background:#07151dc4;padding:10px;overflow:auto;touch-action:pan-y}
+#shop{width:min(425px,100%);border-radius:24px;border:1px solid #53717b;background:linear-gradient(150deg,#203949,#0b1924 65%);padding:19px;box-shadow:0 20px 80px #0009;touch-action:pan-y}
+#shop button{padding:10px 13px;border-radius:12px;box-shadow:none;font-size:14px}
+#shop .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#shop p{font-size:14px;font-weight:500;line-height:1.35;color:#c4d7df;touch-action:pan-y}
+#shop h2{margin:0;font-size:24px}
+#shop #close{font-size:24px;width:40px;height:40px}
+#shop #test{background:#ffc05b;color:#30220e;flex:1;border-color:#ffdf98;font-weight:800}
+#test:disabled{opacity:.45}
+#board{display:block;width:100%;aspect-ratio:340/208;background:#091820;border-radius:18px;cursor:pointer}
+#board text{text-anchor:middle;font-weight:800}
+#board g[data-wire],#chip{cursor:grab}
+#stats{margin-top:14px;padding:13px;background:#07162299;border-radius:12px}
+#power{font-size:22px}
+#shop #new{border:0;background:none;color:#9eb7c1;margin:8px auto 0;padding:6px}
+#shop #status{margin:14px 0;text-align:center}
+#amount{font-size:13px;color:#9fbac7}
+#chip,#ghost{width:76px;height:76px;background:#133f43;border:2px solid #60f5cb!important;font-size:34px!important;color:#85ffce}
+#chip.chosen{box-shadow:0 0 20px #41f6c999}
+#ghost{position:fixed;transform:translate(-50%,-50%);pointer-events:none;border-radius:10px;text-align:center;line-height:70px}
+#armArt{position:relative;margin:14px 0}
+#armArt svg{width:100%;display:block}
+#shop #socket{position:absolute;left:37%;width:26%;top:18%;height:64%;border:2px dashed #ffeeb0;color:#ffe195;font-size:26px}
+#mount .row{justify-content:center;gap:20px}
+#board,#board *{touch-action:none}#modal footer{text-align:center;font-size:13px;color:#afc9d5;margin-top:12px}
+@media(max-height:650px){#shop{padding:12px}#board{max-width:290px;margin:auto}#shop p{margin:6px 0}#stats{margin-top:6px;padding:6px}}
+</style>
+<style>
+header h1{font-size:clamp(17px,2.15vw,29px)}
+header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;padding:0 11px}
+#atlas{position:fixed;top:calc(max(22px,env(safe-area-inset-top)) + 56px);right:4%;border-radius:14px;padding:9px 12px;background:#0d222bdf;gap:7px;font-size:14px}
+#mapShade{position:fixed;inset:0;display:grid;place-items:center;background:#081e26ac}
+#maps{background:#0f2630;border:1px solid #ecdb9977;padding:16px;border-radius:22px;width:min(90vw,360px,58vh)}
+#maps canvas{position:static;width:100%;height:auto;border-radius:13px;margin:12px 0}
+#maps button{box-shadow:none;padding:10px 14px;border-radius:10px;width:100%}
+@media(max-width:520px){header{max-width:42vw}#pack{padding:0 8px;font-size:12px}#atlas{top:calc(max(22px,env(safe-area-inset-top)) + 53px)}}
+</style>
+<button id=pack hidden>Inventário</button><button id=atlas><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffdb83" stroke-width="2"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Mapa</button>
+<div id=mapShade hidden><section id=maps><small>ROTA 07 · SUA POSIÇÃO</small><canvas width=600 height=756 id=chart></canvas><button id=resume>Voltar à estrada</button></section></div>
+
+<div id=modal hidden><section id=shop role=dialog aria-label="Inventário">
+<div class=row><h2>Inventário</h2><button id=close aria-label="Voltar ao jogo">×</button></div>
+<div class=row id=stats><div><small id=serial></small>Alcance e dano</div><b id=power></b></div>
+<p id=help></p>
+<div id=mount>
+<div id=armArt><svg viewBox="0 0 340 132"><path fill="#101e29" stroke="#688898" stroke-width="3" d="M14 31H92L109 12H224L246 37H314V98H244L225 121H102L85 108H14Z"/><path fill="#ea6523" d="M26 37H84V103H26ZM95 35L116 19H219L237 40V95L219 113H110L95 97Z"/><path fill="#ffb140" d="M31 38H43V102H31ZM101 37L119 22H215L223 30H121L101 49Z"/><circle cx="83" cy="67" r="27" fill="#192e3e" stroke="#8197a3" stroke-width="6"/><circle cx="83" cy="67" r="10" fill="#ffbe49"/><path fill="#ffdd62" d="M255 40H268V94H255ZM277 40H284V94H277Z"/><rect x="293" y="29" width="30" height="76" rx="7" fill="#587384"/></svg><button id=socket aria-label="Encaixe do braço">＋</button></div>
+<div class=row><button id=chip aria-label="Chip de potência">▣</button><div>Chip de potência<br><small>RECUPERADO</small></div></div></div>
+<div id=circuit hidden>
+<svg id=board viewBox="0 0 340 208"><defs><pattern id=grid width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16V0H16" fill="none" stroke="#24404a"/></pattern></defs><rect width="340" height="208" fill="url(#grid)"/><rect x="87" y="7" width="166" height="194" rx="18" fill="#113338" stroke="#3e7776" stroke-width="2"/><path d="M136 62L170 104L207 62M136 146L170 104L207 146" stroke="#447a72" stroke-width="3" fill="none"/><rect x="154" y="88" width="32" height="32" rx="6" fill="#061e29" stroke="#69968d"/><g id=links fill=none stroke-linecap=round></g><g id=pins></g></svg>
+<div id=status></div>
+<div class=row><button id=undo>Soltar fios</button><button id=test>Testar e aplicar</button></div>
+<footer><span id=amount></span> · −20%, 0% ou +20%</footer></div>
+<p id=warn hidden>O navegador bloqueou o salvamento local.</p>
+<button id=new>Novo braço</button></section><div id=ghost hidden>▣</div></div>
+<script type=module src="brasa.js"></script></html>
