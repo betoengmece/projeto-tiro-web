@@ -104,6 +104,7 @@ Na raiz do repositório, execute `python3 -m http.server 8000` e abra [o jogo lo
 | [perf.js](perf.js) | Otimizações de renderização. |
 | [estacao.js](estacao.js) | Posições da missão e da estação, canal, placas e terminal. |
 | [inimigos.js](inimigos.js) | Modelos e comportamento dos monstros da estação. |
+| [efeitos.js](efeitos.js) | Jatos de água e frio, poças, geada e cristais. |
 
 Faça uma mudança pequena por vez, limitada a esta pasta. Na proposta de alteração, descreva o que o jogador faz, qual pista ou habilidade recebe e como você testou. Marque ideias de roteiro como propostas até serem decididas. Atualize a tabela de estado quando algo se tornar jogável.
 
