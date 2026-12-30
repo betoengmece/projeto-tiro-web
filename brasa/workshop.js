@@ -1,3 +1,4 @@
+import {initGear,slots,parts,types,life,energy,replace} from './gear.js'
 const $=id=>document.getElementById(id)
 const key='brasa:arm:01'
 function permutations(a){return a.length?a.flatMap(x=>permutations(a.filter(y=>x!==y)).map(p=>x+p)):['']}
@@ -12,12 +13,45 @@ export function workshop(reset){
  try{arm=JSON.parse(localStorage.getItem(key))}catch{}
  if(!arm||arm.table?.length!==24)arm=makeArm()
  function save(){try{localStorage.setItem(key,JSON.stringify(arm))}catch{$('warn').hidden=false}}
- save()
  const modal=$('modal'),board=$('board'),colors=['#ff705c','#ffc447','#53e7cf','#87aaff'],starts=[[31,52],[31,156],[309,52],[309,156]],ports=[[126,62],[214,62],[126,146],[214,146]]
  let selected=-1,drag=null,tested=false,confirming=false
+ const g=initGear(arm)
+ const icons=['M5 26V14Q5 4 18 4T31 14V26L24 32H12ZM5 15L18 18L31 15M11 19V24L16 26M25 19V24L20 26','M12 5H24L29 12L25 23H11L7 12ZM10 23V30H26V23M14 30V34H22V30M14 9V18H22V9Z','M3 9L12 4L18 10L24 4L33 9L29 17L26 16V29L18 33L10 29V16L7 17ZM10 16L18 21L26 16M18 21V30','M10 4H26L24 17L29 13L31 18L24 31H12L6 20ZM9 14H24M12 24H24M15 17V22M20 17V22','M6 5H30L32 30L21 32L18 16L15 32L4 30ZM6 10H30M5 22L15 25M31 22L21 25','M6 5H16V30H2V25L7 20ZM30 5H20V30H34V25L29 20ZM6 12H16M20 12H30M3 26H16M20 26H33']
+ let mode='gear',kind=0
+ function garage(){
+  $('loadout').hidden=mode!=='gear';$('weapon').hidden=mode==='gear'
+  $('maintenance').hidden=mode!=='wires';$('chipPane').hidden=mode!=='chip'
+  $('maint').classList.toggle('on',mode==='wires');$('puzzle').classList.toggle('on',mode==='chip')
+  $('puzzle').disabled=!arm.owned;$('puzzle').textContent=arm.owned?'Chip':'Sem chip'
+  $('automatic').checked=g.auto
+  $('gearGrid').innerHTML=slots.map((s,i)=>`<button data-part="${i}" class="${g.equipped[i]?'on':g.found[i]?'available':''}">${s}<svg viewBox="0 0 36 36" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="${icons[i]}"/></svg><span>${i===1?'Brasa · '+energy(g)+'%':g.equipped[i]?parts[i]:g.found[i]?'Equipar':'Vazio'}</span></button>`).join('')
+  $('bag').textContent=parts.map((s,i)=>i!==1&&g.found[i]?s+' ×'+g.found[i]:'').filter(Boolean).join(' · ')||'Extraia peças das máquinas marcadas com ◆.'
+  if(!g.stock[kind])kind=Math.max(0,g.stock.findIndex(Boolean))
+  for(const el of document.querySelectorAll('.stock'))el.innerHTML=types.map((s,i)=>`<button class="${mode==='wires'&&kind===i&&g.stock[i]?'selected':''}" data-kind="${i}">${s}<b>×${g.stock[i]}</b><span>${life[i]} tiros</span></button>`).join('')
+  $('lines').innerHTML=g.lines.map(({type,left,wait},i)=>`<div><div class=row><b style="color:${colors[i]}">${i+1} · ${types[type]}</b>${left?'<span>'+left+' / '+life[type]+'</span>':'<em>Rompido</em><button data-fix="'+i+'" '+(g.stock[kind]?'':'disabled')+'>Trocar</button>'}</div><i style="--hue:${colors[i]};--v:${100*left/life[type]}%"></i></div>`).join('')
+  $('how').textContent=g.stock.some(Boolean)?'Para trocar à mão, escolha o fio da reserva e toque em Trocar. A ligação do chip é mantida.':'Sem reserva. Procure máquinas ou recolha fios dos inimigos.'
+ }
+ $('gearGrid').onclick=e=>{
+  const i=Number(e.target.closest('button')?.dataset.part)
+  if(i===1)return show('wires')
+  if(!g.found[i]){$('gearNote').textContent='Procure '+parts[i].toLowerCase()+' nas máquinas marcadas com ◆.';return}
+  g.equipped[i]=!g.equipped[i];save();garage()
+  $('gearNote').textContent=parts[i]+(g.equipped[i]?' · equipado':' · guardado')
+ }
+ $('backGear').onclick=()=>show()
+ $('maint').onclick=()=>show('wires')
+ $('puzzle').onclick=()=>show('chip')
+ $('automatic').onchange=e=>{g.auto=e.target.checked;save()}
+ for(const el of document.querySelectorAll('.stock'))el.onclick=e=>{
+  const k=Number(e.target.closest('button')?.dataset.kind)
+  if(g.stock[k])kind=k
+  show('wires')
+ }
+ $('lines').onclick=e=>{if(replace(g,Number(e.target.dataset.fix),kind)){save();render()}}
  function render(){
+ if(!drag)garage()
  $('serial').textContent='BRASA  /  Nº '+arm.serial
- $('power').textContent=(100+arm.boost)+'%'
+ $('power').textContent=energy(g)*(100+arm.boost)/100+'%'
  $('power').style.color=arm.boost>0?'#74f5be':arm.boost<0?'#ff8069':'#ffd887'
  $('mount').hidden=arm.installed;$('circuit').hidden=!arm.installed
  $('amount').textContent=Object.keys(arm.tried).length+' / 24 testadas'
@@ -29,7 +63,7 @@ export function workshop(reset){
  let [a,b]=moving?drag.pt:pos<0?[x+(x<170?36:-36),y]:ports[pos]
  let mid=x<170?92:248
  let path='M'+x+' '+y+' C'+mid+' '+y+' '+(a+(x<170?-38:38))+' '+b+' '+a+' '+b
- links+='<path d="'+path+'" stroke="#07131c" stroke-width="12"/><path d="'+path+'" stroke="'+colors[i]+'" stroke-width="7"/>'
+ links+='<path d="'+path+'" stroke="#07131c" stroke-width="12"/><path d="'+path+'" stroke="'+colors[i]+'" stroke-width="7" '+(g.lines[i].left?'':'stroke-dasharray="6 6" opacity=".45"')+'/>'
  pins+='<g data-wire="'+i+'"><circle cx="'+x+'" cy="'+y+'" r="23" fill="#101e2b" stroke="'+(selected===i?'white':colors[i])+'" stroke-width="'+(selected===i?4:2)+'"/><text x="'+x+'" y="'+(y+6)+'" fill="'+colors[i]+'">'+(i+1)+'</text></g>'
  if(pos<0||moving)links+='<circle cx="'+a+'" cy="'+b+'" r="7" fill="'+colors[i]+'" data-wire="'+i+'"/>'
  })
@@ -43,7 +77,9 @@ export function workshop(reset){
  $('status').textContent=complete?(seen?(tested?'Fogo ajustado  ·  ':'Já testada  ·  ')+(v>0?'+':'')+v+'%':'Combinação inédita'):(4-arm.wire.filter(i=>i<0).length)+' de 4 fios ligados'
  $('status').style.color=seen&&v>0?'#63ffc5':seen&&v<0?'#ff9884':'white'
  }
- function show(){
+ save()
+ function show(page='gear'){
+ mode=page;modal.scrollTop=0
  modal.hidden=false;selected=-1;tested=false;confirming=false;$('new').textContent='Novo braço';render()
  }
  function close(){modal.hidden=true;drag=null;$('ghost').hidden=true}
@@ -97,7 +133,7 @@ export function workshop(reset){
  $('close').onclick=close
  $('new').onclick=()=>{
  if(!confirming){confirming=true;$('new').textContent='Apagar este braço e recomeçar?';return}
- arm=makeArm();save();close();$('chip').classList.remove('chosen');reset()
+ arm=makeArm();arm.gear=g;save();close();$('chip').classList.remove('chosen');reset()
  }
- return {get data(){return arm},get open(){return !modal.hidden},pickup(){arm.owned=true;save();show()},show,close}
+ return {gear:g,save,get data(){return arm},get open(){return !modal.hidden},pickup(){arm.owned=true;save();show('chip')},show,close}
 }

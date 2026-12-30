@@ -71,6 +71,15 @@ for(let i=0;i<620;i++){
  let x=rand()*118-59,z=rand()*146-73
  if(abs(x-bend(z))>3.28)place(rand()<.74?4:7,x,z,rand()*.92+.45,false,false)
 }
+// Substituir a arte após gerar o mapa mantém posições, colisões e sementes.
+all.forEach((o,i)=>{
+ if((o.k===2||o.k===5)&&(i===4||i%3!==0))o.art=29
+ if(o.k===7&&o.w>2.8&&i%2===0)o.art=30
+ if(!o.r||![0,1,3,6].includes(o.k))return
+ if(o.k===3||o.k===6&&o.w>2)o.art=27
+ if(o.k===1||o.k===0&&i%2)o.art=28
+ if(i!==1&&o.w>=2)o.wreck='m'+i
+})
 export const terrain={all,around,bend,region,refresh}
 function bitmap(w,h=w){let e=document.createElement('canvas');e.width=w;e.height=h;return e.getContext('2d')}
 function load(url){return new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url})}
@@ -91,7 +100,7 @@ function tile(i,j){
  c.drawImage(road,0,min(row,957),960,2,(bend(z)/chunk-i)*n-243,y,486,1)
  }}
  let wash=c.createLinearGradient(0,0,n,h)
- let tone=(x,z)=>'rgba('+(z>32?'14,76,74':x>12?'255,158,57':'237,246,125')+',0.065)'
+ let tone=(x,z)=>'rgba('+(z>32?'14,76,74':x>12?'152,86,48':'84,91,115')+',0.065)'
  wash.addColorStop(0,tone(i*12,j*12));wash.addColorStop(1,tone(i*12+12,j*12+12))
  c.fillStyle=wash;c.fillRect(0,0,n,h)
  shadows(c,i,j,n/chunk,h/chunk)
@@ -109,9 +118,24 @@ function shadows(c,i,j,sx,sz){
  }
  c.globalAlpha=1
 }
+// A correção de cor é feita uma vez no carregamento, antes do cache de terreno.
+function weathered(img){
+ const c=bitmap(img.width,img.height)
+ c.drawImage(img,0,0)
+ const data=c.getImageData(0,0,img.width,img.height),d=data.data
+ for(let i=0;i<d.length;i+=4){
+  const r=d[i],g=d[i+1],b=d[i+2],l=.29*r+.58*g+.13*b
+  const green=min(1,max(0,(g-b)/55)*min(1,max(0,(g-r+28)/34)))
+  const sat=.6-.48*green
+  d[i]=6+l*.78+(r-l)*sat
+  d[i+1]=11+l*(.76-.08*green)+(g-l)*sat
+  d[i+2]=19+l*(.73-.21*green)+(b-l)*sat
+ }
+ c.putImageData(data,0,0);return c.canvas
+}
 export async function prepare(){
- let [a,b,d]=await Promise.all(['meadow.webp','road.webp','props.webp'].map(load))
- meadow=a
+ let [a,b,d,u]=await Promise.all(['meadow.webp','road.webp','props.webp','ruins.webp'].map(load))
+ meadow=weathered(a);b=weathered(b)
  let cc=bitmap(960);cc.drawImage(b,0,0,960,960)
  cc.globalCompositeOperation='destination-in'
  let fade=cc.createLinearGradient(0,0,960,0)
@@ -119,13 +143,19 @@ export async function prepare(){
  cc.fillStyle=fade;cc.fillRect(0,0,960,960);road=cc.canvas
  cc=bitmap(160);let pen=cc.createRadialGradient(80,80,0,80,80,80);pen.addColorStop(0,'#111c23d9');pen.addColorStop(.58,'#10281e85');pen.addColorStop(1,'#0e2c2100')
  cc.fillStyle=pen;cc.fillRect(0,0,160,160);shade=cc.canvas
- atlas(d);variants()
+ atlas(weathered(d));variants()
+ const n=u.width/2
+ for(let k=0;k<4;k++){
+  const c=bitmap(n)
+  c.drawImage(u,k%2*n,floor(k/2)*n,n,n,0,0,n,n)
+  sprites.push(c.canvas)
+ }
 }
 function sprite(c,o,x,y,s,t,alpha,dpr){
- let a=sprites[o.k+9*o.variant],w=s*o.w,h=w*a.height/a.width
+ let a=sprites[o.art??(o.k+9*o.variant)],w=s*o.w,h=w*a.height/a.width
  y+=w*[.052,.085,.035,.047,.132,.04,.065,.055,.036][o.k]
  c.globalAlpha=alpha
- if((o.k===2||o.k===5||o.k===4)&&h>=24){
+ if((o.k===2||o.k===5||o.k===4)&&o.art!==29&&h>=24){
   // A metade inferior fica fixa. Alinhar a junção a um pixel físico
   // evita linhas entre as duas partes durante o movimento da câmera.
   const mid=Math.round((y-h*.5)*dpr)/dpr

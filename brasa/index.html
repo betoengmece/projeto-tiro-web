@@ -66,7 +66,7 @@ button:active{transform:translateY(3px);box-shadow:none}
 header h1{font-size:clamp(17px,2.15vw,29px)}
 header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;padding:0 11px}
 #atlas{position:fixed;top:calc(max(22px,env(safe-area-inset-top)) + 56px);right:4%;border-radius:14px;padding:9px 12px;background:#0d222bdf;gap:7px;font-size:14px}
-#mapShade{position:fixed;inset:0;display:grid;place-items:center;background:#081e26ac}
+#mapShade{z-index:6;position:fixed;inset:0;display:grid;place-items:center;background:#081e26ac}
 #maps{background:#0f2630;border:1px solid #ecdb9977;padding:16px;border-radius:22px;width:min(90vw,360px,58vh)}
 #maps canvas{position:static;width:100%;height:auto;border-radius:13px;margin:12px 0}
 #maps button{box-shadow:none;padding:10px 14px;border-radius:10px;width:100%}
@@ -75,9 +75,69 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 <button id=pack hidden>Inventário</button><button id=atlas><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffdb83" stroke-width="2"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Mapa</button>
 <div id=mapShade hidden><section id=maps><small>ROTA 07 · SUA POSIÇÃO</small><canvas width=600 height=756 id=chart></canvas><button id=resume>Voltar à estrada</button></section></div>
 
+<style>
+#modal{z-index:10;background:#060b10cf;align-items:safe center}
+#shop{border:1px solid #596267;border-radius:16px;background:linear-gradient(140deg,#30383b,#131a20 62%);box-shadow:0 22px 70px #000a;padding:16px}
+#shop :is(div,p,span,strong,small){touch-action:pan-y}
+#shop #board,#shop #board *{touch-action:none}
+#gearGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px;background:radial-gradient(ellipse,#4c595652,transparent 70%)}
+#gearGrid button{flex-direction:column;color:#a5afb2;font-size:12px;gap:4px;padding:7px 1px;min-width:0;border:1px solid #4b585b;background:#11181cbb}
+#gearGrid button:nth-child(1),#gearGrid button:nth-child(5),#gearGrid button:nth-child(6){grid-column:2}
+#gearGrid button:nth-child(2){grid-column:1}
+#gearGrid svg{height:clamp(30px,5vh,49px);width:50px}
+#shop #gearGrid .on,#tabs button.on{color:#ffc265;border-color:#ffa642;background:linear-gradient(150deg,#58321a,#1c252b)}
+#gearGrid .available{border-color:#75cdbe;color:#89edda}
+#gearGrid button span{font-size:11px;color:#d8ddda}
+#shop #gearNote,#shop #how{margin:10px 0;min-height:20px;color:#ffd382}
+#shop #backGear{padding:5px 0;border:0;background:none;color:#ffce89}
+#tabs{margin:12px 0}#tabs button{flex:1}
+#shop #stats{padding:10px;margin-top:6px;font-size:14px}#stats small{font-size:11px}
+#switch{display:flex;gap:8px;align-items:center;font-weight:650;font-size:14px;cursor:pointer}
+#automatic{appearance:none;background:#0c151a;border:1px solid #708184;border-radius:18px;width:43px;height:25px;flex:none;cursor:pointer;margin:0}
+#automatic:before{content:'';display:block;width:17px;height:17px;border-radius:50%;background:#afbec3;margin:3px;transition:transform .2s}
+#automatic:checked{background:#fda838;border-color:orange}#automatic:checked:before{background:#241700;transform:translateX(18px)}
+#lines>div{padding:9px 0;border-top:1px solid #ffffff19;font-size:14px}
+#lines b{flex:1}#lines i{display:block;margin-top:4px;height:5px;border-radius:3px;background:linear-gradient(to right,var(--hue) var(--v),#3f4d50 var(--v))}
+#lines span{font:bold 14px monospace}
+#lines em{font-style:normal;color:#ff7a60}
+#shop #lines button{padding:6px 10px}
+#lines button:disabled{opacity:.45}
+.stock{display:flex;gap:6px;margin:10px 0}
+#shop .stock button{flex:1;flex-direction:column;font-size:12px;gap:3px;padding:7px 2px;border-color:#44535e;color:#d5dddf}
+#shop .stock button.selected{border-color:#ffd487;background:#503216}
+.stock b{font-size:18px;color:#ffca80}.stock span,#bag{font-size:12px;color:#b9c4c9}
+#charge{position:fixed;top:calc(max(22px,env(safe-area-inset-top)) + 55px);left:4%;background:#0d1219da;padding:7px 9px;border:1px solid #867257;border-radius:8px;font:700 12px monospace;pointer-events:none}
+#bars{display:flex;gap:3px;margin-top:5px}#bars i{background:#ffbe52;height:6px;flex:1;border-radius:1px}#bars .bad{background:#bd423c}
+#extract{position:fixed;bottom:23%;left:50%;transform:translateX(-50%);background:#191c1cf5;border:1px solid #e8b461;color:#ffd991;border-radius:10px;padding:11px 16px;white-space:nowrap;font-size:14px}
+#notice{position:fixed;left:50%;transform:translateX(-50%);top:23%;font-size:14px;background:#101a21ec;border:1px solid #ad9170;padding:9px 14px;text-align:center;border-radius:9px;pointer-events:none;color:#ffd193;width:max-content;max-width:94vw}
+#hud{background:linear-gradient(180deg,#07101be0,transparent 26%,transparent 65%,#060b11e0),radial-gradient(ellipse,#0a121b00 42%,#070f1e70)}
+#shop #new{font-size:12px}
+@media(max-width:540px){header h1{font-size:15px}header small{font-size:10px;letter-spacing:1px}}
+@media(max-height:540px){#shop{margin:10px 0}#charge{top:70px}#extract{bottom:28%}}
+</style>
+<div id=charge hidden><span id=amps></span><div id=bars><i></i><i></i><i></i><i></i></div></div>
+<button id=extract hidden>Extrair peças</button>
+<div id=notice hidden></div>
 <div id=modal hidden><section id=shop role=dialog aria-label="Inventário">
 <div class=row><h2>Inventário</h2><button id=close aria-label="Voltar ao jogo">×</button></div>
-<div class=row id=stats><div><small id=serial></small>Alcance e dano</div><b id=power></b></div>
+<div id=loadout>
+<div id=gearGrid></div>
+<p id=gearNote>Escolha o Brasa no braço direito para ajustar os fios.</p>
+<div class=stock></div>
+<div id=bag></div>
+</div>
+<div id=weapon hidden>
+<button id=backGear>‹ Equipamentos</button>
+<div class=row id=stats><div><small id=serial></small>Dano efetivo</div><b id=power></b></div>
+<div class=row id=tabs><button id=maint>Fios</button><button id=puzzle>Chip</button></div>
+<div id=maintenance>
+<label id=switch><input type=checkbox id=automatic><span>Habilitar troca de fio automática</span></label>
+<p id=rules>Cada fio fornece 25% da energia. Após 2 tiros com falha, a troca usa a reserva mais simples. Cada toque ou 0,8 s de jato conta como um tiro. Com 0% a troca é imediata.</p>
+<div id=lines></div>
+<div class=stock></div>
+<p id=how></p>
+</div>
+<div id=chipPane hidden>
 <p id=help></p>
 <div id=mount>
 <div id=armArt><svg viewBox="0 0 340 132"><path fill="#101e29" stroke="#688898" stroke-width="3" d="M14 31H92L109 12H224L246 37H314V98H244L225 121H102L85 108H14Z"/><path fill="#ea6523" d="M26 37H84V103H26ZM95 35L116 19H219L237 40V95L219 113H110L95 97Z"/><path fill="#ffb140" d="M31 38H43V102H31ZM101 37L119 22H215L223 30H121L101 49Z"/><circle cx="83" cy="67" r="27" fill="#192e3e" stroke="#8197a3" stroke-width="6"/><circle cx="83" cy="67" r="10" fill="#ffbe49"/><path fill="#ffdd62" d="M255 40H268V94H255ZM277 40H284V94H277Z"/><rect x="293" y="29" width="30" height="76" rx="7" fill="#587384"/></svg><button id=socket aria-label="Encaixe do braço">＋</button></div>
@@ -87,6 +147,6 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 <div id=status></div>
 <div class=row><button id=undo>Soltar fios</button><button id=test>Testar e aplicar</button></div>
 <footer><span id=amount></span> · −20%, 0% ou +20%</footer></div>
-<p id=warn hidden>O navegador bloqueou o salvamento local.</p>
+</div></div><p id=warn hidden>O navegador bloqueou o salvamento local.</p>
 <button id=new>Novo braço</button></section><div id=ghost hidden>▣</div></div>
-<script type=module src="brasa.js"></script></html>
+<script type=module src="brasa.js?v=desgaste"></script></html>
