@@ -1,5 +1,5 @@
 import {pilotPercent} from './fire.js?v=piloto'
-import {initGear,slots,parts,types,life,energy,replace} from './gear.js?v=piloto'
+import {initGear,slots,parts,types,life,energy,replace} from './gear.js?v=estacao'
 const $=id=>document.getElementById(id)
 const key='brasa:arm:01'
 function permutations(a){return a.length?a.flatMap(x=>permutations(a.filter(y=>x!==y)).map(p=>x+p)):['']}
@@ -19,13 +19,16 @@ export function workshop(reset){
  const g=initGear(arm)
  const icons=['M5 26V14Q5 4 18 4T31 14V26L24 32H12ZM5 15L18 18L31 15M11 19V24L16 26M25 19V24L20 26','M12 5H24L29 12L25 23H11L7 12ZM10 23V30H26V23M14 30V34H22V30M14 9V18H22V9Z','M3 9L12 4L18 10L24 4L33 9L29 17L26 16V29L18 33L10 29V16L7 17ZM10 16L18 21L26 16M18 21V30','M10 4H26L24 17L29 13L31 18L24 31H12L6 20ZM9 14H24M12 24H24M15 17V22M20 17V22','M6 5H30L32 30L21 32L18 16L15 32L4 30ZM6 10H30M5 22L15 25M31 22L21 25','M6 5H16V30H2V25L7 20ZM30 5H20V30H34V25L29 20ZM6 12H16M20 12H30M3 26H16M20 26H33']
  let mode='gear',kind=0
+ const extras={2:['Frio','cold'],3:['Bomba','pump']}
+ const nameOf=i=>g.alt[i]?extras[i][0]:parts[i]
+ const owns=i=>extras[i]&&g.story[extras[i][1]]
  function garage(){
   $('loadout').hidden=mode!=='gear';$('weapon').hidden=mode==='gear'
   $('maintenance').hidden=mode!=='wires';$('chipPane').hidden=mode!=='chip'
   $('maint').classList.toggle('on',mode==='wires');$('puzzle').classList.toggle('on',mode==='chip')
   $('puzzle').disabled=!arm.owned;$('puzzle').textContent=arm.owned?'Chip':'Sem chip'
   $('automatic').checked=g.auto
-  $('gearGrid').innerHTML=slots.map((s,i)=>`<button data-part="${i}" class="${g.equipped[i]?'on':g.found[i]?'available':''}">${s}<svg viewBox="0 0 36 36" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="${icons[i]}"/></svg><span>${i===1?'Brasa · '+energy(g)+'%':g.equipped[i]?parts[i]:g.found[i]?'Equipar':'Vazio'}</span></button>`).join('')
+  $('gearGrid').innerHTML=slots.map((s,i)=>`<button data-part="${i}" class="${g.equipped[i]?'on':g.found[i]||owns(i)?'available':''}">${s}<svg viewBox="0 0 36 36" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="${icons[i]}"/></svg><span>${i===1?'Brasa · '+energy(g)+'%':g.equipped[i]?nameOf(i):g.found[i]||owns(i)?'Equipar':'Vazio'}</span></button>`).join('')
   $('bag').textContent=parts.map((s,i)=>i!==1&&g.found[i]?s+' ×'+g.found[i]:'').filter(Boolean).join(' · ')||'Extraia peças das máquinas marcadas com ◆.'
   if(!g.stock[kind])kind=Math.max(0,g.stock.findIndex(Boolean))
   for(const el of document.querySelectorAll('.stock'))el.innerHTML=types.map((s,i)=>`<button class="${mode==='wires'&&kind===i&&g.stock[i]?'selected':''}" data-kind="${i}">${s}<b>×${g.stock[i]}</b><span>${life[i]} tiros</span></button>`).join('')
@@ -35,9 +38,12 @@ export function workshop(reset){
  $('gearGrid').onclick=e=>{
   const i=Number(e.target.closest('button')?.dataset.part)
   if(i===1)return show('wires')
-  if(!g.found[i]){$('gearNote').textContent='Procure '+parts[i].toLowerCase()+' nas máquinas marcadas com ◆.';return}
-  g.equipped[i]=!g.equipped[i];save();garage()
-  $('gearNote').textContent=parts[i]+(g.equipped[i]?' · equipado':' · guardado')
+  if(!g.found[i]&&!owns(i)){$('gearNote').textContent='Procure '+parts[i].toLowerCase()+' nas máquinas marcadas com ◆.';return}
+  // Alterna entre guardado, peça comum e módulo da estação.
+  const list=[null,...(g.found[i]?[false]:[]),...(owns(i)?[true]:[])]
+  const next=list[(list.indexOf(g.equipped[i]?!!g.alt[i]:null)+1)%list.length]
+  g.equipped[i]=next!==null;g.alt[i]=next===true;save();garage()
+  $('gearNote').textContent=next===null?'Espaço livre':nameOf(i)+' · equipado'
  }
  $('backGear').onclick=()=>show()
  $('maint').onclick=()=>show('wires')

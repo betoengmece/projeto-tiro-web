@@ -13,7 +13,7 @@ export function bake(root){
  for(const grupo of grupos){
  const lotes=new Map()
  for(const o of grupo.children){
- if(!o.isMesh||o.userData.solta||o.children.length||!o.visible||!o.geometry.index||Array.isArray(o.material))continue
+ if(!o.isMesh||o.userData.solta||o.children.length||!o.visible||!o.geometry.index||Array.isArray(o.material)||o.geometry.attributes.color)continue
  // Só materiais marcados como "liso" (cor simples) podem dividir o mesmo lote.
  const chave=o.material.userData.liso?comum:o.material
  if(!lotes.has(chave))lotes.set(chave,[])

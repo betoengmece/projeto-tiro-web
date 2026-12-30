@@ -117,6 +117,13 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 </style>
 <div id=charge hidden><span id=amps></span><div id=bars><i></i><i></i><i></i><i></i></div></div>
 <button id=extract hidden>Extrair peças</button>
+<button id=water class=tool hidden aria-label="Bomba de água">Água</button><button id=ice class=tool hidden aria-label="Unidade de frio">Frio</button>
+<style>
+.tool{position:fixed;width:62px;height:62px;border-radius:50%;right:calc(7% + 8px);font-size:13px;z-index:4}
+#water{bottom:calc(max(6%,env(safe-area-inset-bottom)) + 108px);background:#14618f;border:2px solid #9fdcff}
+#ice{right:calc(7% + 82px);bottom:calc(max(6%,env(safe-area-inset-bottom)) + 78px);background:#cfeef5;color:#12323d;border:2px solid #fff}
+.tool.wait{filter:brightness(.55)}
+</style>
 <div id=notice hidden></div>
 <div id=modal hidden><section id=shop role=dialog aria-label="Inventário">
 <div class=row><h2>Inventário</h2><button id=close aria-label="Voltar ao jogo">×</button></div>
@@ -149,4 +156,4 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 <footer><span id=amount></span> · −20%, 0% ou +20%</footer></div>
 </div></div><p id=warn hidden>O navegador bloqueou o salvamento local.</p>
 <button id=new>Novo braço</button></section><div id=ghost hidden>▣</div></div>
-<script type=module src="brasa.js?v=piloto"></script></html>
+<script type=module src="brasa.js?v=estacao"></script></html>

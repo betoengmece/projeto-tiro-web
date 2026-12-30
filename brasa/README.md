@@ -10,7 +10,7 @@ Este guia separa o que já dá para jogar, as decisões de história e as propos
 
 | Estado | Conteúdo |
 | --- | --- |
-| Jogável | Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. |
+| Jogável | Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. Missão O fio emendado. Estação de bombeamento com bomba de água, unidade de frio, travessia no gelo, quatro tipos de monstro e registro de emergência. |
 | Direção definida | Viagem para oeste, mapa vagamente inspirado nos EUA, peças com funções complementares, substituições corporais irreversíveis e uma missão no Vale do Silício. |
 | Em discussão | Regiões intermediárias, personagens secundários, custo das cirurgias, possibilidade de trocar um implante por outro, desfecho e modo online. |
 
@@ -24,7 +24,7 @@ A paisagem deve carregar parte da história. Mostre o que as pessoas fizeram dur
 
 ## Progressão da história
 
-O início, a direção da viagem e o destino estão definidos. Os nomes intermediários, as pistas e os encontros abaixo são propostas para orientar contribuições. A estrada inicial é a única etapa jogável hoje.
+O início, a direção da viagem e o destino estão definidos. Os nomes intermediários, as pistas e os encontros abaixo são propostas para orientar contribuições. As etapas 1 e 2 são jogáveis. Os textos, monstros e números da etapa 2 são a primeira versão e continuam como proposta.
 
 | Etapa | O que o jogador faz | O que descobre e por que segue adiante |
 | --- | --- | --- |
@@ -37,7 +37,26 @@ O início, a direção da viagem e o destino estão definidos. Os nomes intermed
 
 A geografia deve sugerir os Estados Unidos pela silhueta e pelas mudanças de paisagem. O jogador precisa entender que está avançando para oeste mesmo sem abrir o mapa. A divisão técnica entre regiões ainda pode mudar.
 
-### Uma primeira missão para implementar
+## Estação de bombeamento (primeira versão)
+
+Chega-se pela placa no extremo oeste da rota 07, depois de examinar o fio novo perto do ponto de partida.
+
+| Monstro | Comportamento | Como lidar |
+| --- | --- | --- |
+| Tecelã | Rápida, ataca em zigue-zague e recua. | Fogo. |
+| Rolo | Avisa com “!” e avança em linha reta. | Sair da frente. |
+| Borrifador | Mantém distância e lança água, que apaga a chama por um instante. | Aproximar-se desviando. |
+| Comporta | Guarda o terminal. A blindagem resiste ao fogo. | Molhar, congelar e queimar. |
+
+Escolhas feitas nesta versão, abertas a mudança:
+
+- Não há barra de vida. Um golpe empurra o viajante e interrompe a ação por um instante.
+- A bomba ocupa o braço esquerdo e o frio ocupa o corpo. No inventário, tocar no espaço alterna entre a peça comum, o módulo e vazio.
+- Bomba e frio não gastam fios, só têm tempo de recarga. Teclas Q e X, ou os botões na tela.
+- As travessias de gelo ficam salvas. A água sem congelar não.
+- Os monstros voltam a cada visita, menos a Comporta.
+
+## Uma primeira missão (implementada)
 
 **O fio emendado** é uma proposta pequena que cabe no mapa atual.
 
@@ -83,6 +102,8 @@ Na raiz do repositório, execute `python3 -m http.server 8000` e abra [o jogo lo
 | [fire.js](fire.js) | Dano e alcance usados pelo combate e pela animação. |
 | [workshop.js](workshop.js) e [index.html](index.html) | Inventário, ligações, persistência e interface de toque. |
 | [perf.js](perf.js) | Otimizações de renderização. |
+| [estacao.js](estacao.js) | Posições da missão e da estação, canal, placas e terminal. |
+| [inimigos.js](inimigos.js) | Modelos e comportamento dos monstros da estação. |
 
 Faça uma mudança pequena por vez, limitada a esta pasta. Na proposta de alteração, descreva o que o jogador faz, qual pista ou habilidade recebe e como você testou. Marque ideias de roteiro como propostas até serem decididas. Atualize a tabela de estado quando algo se tornar jogável.
 

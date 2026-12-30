@@ -1,5 +1,7 @@
+import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js'
 const {sin,cos,min,max,abs,floor,ceil,PI,hypot}=Math
 export const X=54,Z=68
+export const bounds=x=>inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}
 const zones=['Bosque das Antenas','Pátio das Máquinas','Estrada das Ruínas','Ferro-velho','Vale dos Pinheiros']
 const region=(x,z)=>z< -35?0:z>35?4:x< -14?1:x>14?3:2
 const bend=z=>5.4*sin(z*.072)-2.3*sin(z*.168)-.34
@@ -32,7 +34,8 @@ export function collide(p,size=.45){
  let x=p.x-o.x,z=(p.z-o.z)*1.25,d=hypot(x,z),padding=o.r+size
  if(d<padding){p.x=o.x+(d?x/d:1)*padding;p.z=o.z+(d?z/d:0)*padding/1.25}
  }
- p.x=max(-X,min(X,p.x));p.z=max(-Z,min(Z,p.z))
+ if(inStation(p.x))blockCanal(p)
+ const e=bounds(p.x);p.x=max(e.x0,min(e.x1,p.x));p.z=max(e.z0,min(e.z1,p.z))
 }
 place(0,-3.84,-2.94,5.6)
 place(1,-5.1,-.6,3.48)
@@ -80,6 +83,33 @@ all.forEach((o,i)=>{
  if(o.k===1||o.k===0&&i%2)o.art=28
  if(i!==1&&o.w>=2)o.wreck='m'+i
 })
+// ---- Acrescentado depois de tudo: não muda a semente nem os identificadores já salvos.
+function clear(x,z,r){
+ for(const o of around(x,z,r+4,r+4))if(hypot(o.x-x,o.z-z)<r+o.r){
+  const a=chunks.get(cell(floor(o.x/chunk),floor(o.z/chunk)));a.splice(a.indexOf(o),1);all.splice(all.indexOf(o),1)
+ }
+}
+clear(ROAD_SIGN.x,ROAD_SIGN.z,3.5);clear(CLUE.x,CLUE.z,1.6)
+place(1,CLUE.x,CLUE.z,2.9)
+// Estação de bombeamento
+const keep=[ENTRY,RETURN,PUMP,COLD,LOG,WEST_SIGN]
+function station(k,x,z,w,obstacle=true,art,wreck){
+ if(obstacle&&(abs(x-CANAL.x)<CANAL.half+w*.4+1||keep.some(a=>hypot(a.x-x,a.z-z)<w*.4+2.6)))return
+ place(k,x,z,w,rand()>.5,obstacle)
+ const o=all[all.length-1];o.art=art;o.wreck=wreck
+}
+seed=90121
+// Muros do entorno e máquinas da estação
+for(let x=AREA.x0-6;x<=AREA.x1+6;x+=4.6)for(const z of [AREA.z0-3,AREA.z1+4.5])station(0,x+rand(),z+rand(),4.4,true,30)
+for(let z=AREA.z0;z<=AREA.z1;z+=4.4)for(const x of [AREA.x0-3.5,AREA.x1+3.5])station(0,x+rand(),z,4.4,true,rand()<.5?30:29)
+station(0,-171,-12,6,true,30);station(0,-183,-11,5.5,true,30);station(0,-184,12,6,true,30)
+station(0,-172,14,4.6,true,27,'s0');station(1,-188,-2,3.6,true,28,'s1');station(0,-208,13,4.8,true,27,'s2')
+station(1,-220,-16,3.8,true,28,'s3');station(0,-235,-14,5.5,true,30);station(0,-216,8,5,true,30)
+for(let i=0;i<34;i++){
+ const x=AREA.x0+rand()*80,z=AREA.z0+rand()*60
+ if(abs(z)<6||around(x,z,4,4).some(o=>hypot(o.x-x,o.z-z)<3.4))continue
+ const k=rand()<.6?7:6;station(k,x,z,1.6+rand()*1.5,true,rand()<.35?29:undefined)
+}
 export const terrain={all,around,bend,region,refresh}
 function bitmap(w,h=w){let e=document.createElement('canvas');e.width=w;e.height=h;return e.getContext('2d')}
 function load(url){return new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url})}
@@ -92,7 +122,8 @@ function tile(i,j){
  const n=648,h=468,c=bitmap(n,h)
  c.save();if(i%2){c.translate(n,0);c.scale(-1,1)}if(j%2){c.translate(0,h);c.scale(1,-1)}
  c.drawImage(meadow,0,0,n,h);c.restore()
- if(abs(i+.5)<1.55){
+ if(inStation(i*chunk))paving(c,i,j,n,h)
+ else if(abs(i+.5)<1.55){
  for(let y=0;y<h;y++){
  let z=j*chunk+y*chunk/h
  let a=z/10.25,frac=a-floor(a)
@@ -106,6 +137,17 @@ function tile(i,j){
  shadows(c,i,j,n/chunk,h/chunk)
  tiles.set(id,c.canvas);if(tiles.size>capacity)tiles.delete(tiles.keys().next().value)
  return c.canvas
+}
+// Chão da estação: terra seca com placas de concreto.
+function paving(c,i,j,n,h){
+ c.fillStyle='rgba(84,74,66,.74)';c.fillRect(0,0,n,h)
+ let s=abs(i*97+j*57)+11
+ const next=()=>(s=s*16807%2147483647)/2147483647
+ for(let a=0;a<4;a++)for(let b=0;b<3;b++){
+  if(next()<.45)continue
+  c.fillStyle='rgba('+(next()<.5?'150,146,136':'118,112,102')+',.55)';c.fillRect(a*162+3,b*156+3,156,150)
+  c.strokeStyle='rgba(30,26,22,.55)';c.lineWidth=2;c.strokeRect(a*162+3,b*156+3,156,150)
+ }
 }
 // O cenário não anda, então a sombra dele fica gravada no próprio pedaço de chão.
 function shadows(c,i,j,sx,sz){
@@ -193,14 +235,15 @@ function prefetch(x0,x1,z0,z1){
 }
 export function landscape(back,front,S,ox,oy,p,W,H,t){
  const row=S*.72,x0=-ox/S,z0=-oy/row,x1=x0+W/S,z1=z0+H/row
- let section=region(p.x,p.z)
- if(section!==name){title.textContent=zones[section];number.textContent='ROTA 07   /   '+['NORTE','OESTE','CENTRO','LESTE','SUL'][section];name=section}
+ let section=inStation(p.x)?5:region(p.x,p.z)
+ if(section!==name){title.textContent=zones[section]||'Estação de Bombeamento';number.textContent='ROTA 07   /   '+['NORTE','OESTE','CENTRO','LESTE','SUL','CANAL'][section];name=section}
  if(tilesVersion!==version){tiles.clear();tilesVersion=version}
  for(let j=floor(z0/chunk);j<=floor(z1/chunk);j++)for(let i=floor(x0/chunk);i<=floor(x1/chunk);i++){
  let x=ox+i*chunk*S,y=oy+j*chunk*row
  back.drawImage(tile(i,j),x-.45,y-.45,chunk*S+.9,chunk*row+.9)
  }
  prefetch(x0,x1,z0,z1)
+ if(inStation(p.x))drawCanal(back,S,ox,oy,W,H,t)
  if(frontUsed){front.clearRect(0,0,W,H);frontUsed=false}
  const dpr=back.getTransform().d
  const px=ox+p.x*S,py=oy+p.z*row
@@ -217,8 +260,10 @@ export function landscape(back,front,S,ox,oy,p,W,H,t){
 export function mapView(c,p){
  const w=c.canvas.width,h=c.canvas.height
  c.save();c.scale(w/300,h/378);c.fillStyle='#173e39';c.fillRect(0,0,300,378)
+ if(inStation(p.x)){stationMap(c,p);c.restore();return}
  c.translate(150,189);c.scale(2.7,2.7)
  for(let o of all){
+ if(inStation(o.x))continue
  c.fillStyle=[0,1,3,6,8].includes(o.k)?'#bb865198':'#639556b0'
  c.beginPath();c.arc(o.x,o.z,o.w*.48,0,PI*2);c.fill()
  }
@@ -228,6 +273,16 @@ export function mapView(c,p){
  zones.forEach((n,i)=>c.fillText(n,[150,74,150,235,150][i],[43,139,215,139,338][i]))
  let x=150+p.x*2.7,y=189+p.z*2.7
  c.beginPath();c.arc(x,y,7,0,PI*2);c.fillStyle='#ff5522';c.strokeStyle='#fff';c.lineWidth=3;c.fill();c.stroke();c.restore()
+}
+function stationMap(c,p){
+ const mx=x=>150+(x+200)*3.4,mz=z=>189+z*3.4
+ c.fillStyle='#4d443b';c.fillRect(mx(AREA.x0),mz(AREA.z0),80*3.4,60*3.4)
+ c.fillStyle='#bb865198';for(const o of all)if(inStation(o.x)&&o.r){c.beginPath();c.arc(mx(o.x),mz(o.z),o.w*1.4,0,PI*2);c.fill()}
+ c.fillStyle='#14110e';c.fillRect(mx(CANAL.x-CANAL.half),mz(AREA.z0),CANAL.half*6.8,60*3.4)
+ c.fillStyle='#bfeaf2';for(const z of canal.bridges)c.fillRect(mx(CANAL.x-CANAL.half),mz(z-1.5),CANAL.half*6.8,10)
+ c.font='bold 13px system-ui';c.textAlign='center';c.fillStyle='#fff8dc'
+ c.fillText('Estação de Bombeamento',150,40);c.fillText('Entrada',mx(-168),mz(4));c.fillText('Canal',mx(CANAL.x),mz(AREA.z0)-6)
+ c.beginPath();c.arc(mx(p.x),mz(p.z),7,0,PI*2);c.fillStyle='#ff5522';c.strokeStyle='#fff';c.lineWidth=3;c.fill();c.stroke()
 }
 function atlas(img){
  const s=img.width/3
