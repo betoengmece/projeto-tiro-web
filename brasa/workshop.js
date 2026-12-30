@@ -1,4 +1,5 @@
-import {initGear,slots,parts,types,life,energy,replace} from './gear.js'
+import {pilotPercent} from './fire.js?v=piloto'
+import {initGear,slots,parts,types,life,energy,replace} from './gear.js?v=piloto'
 const $=id=>document.getElementById(id)
 const key='brasa:arm:01'
 function permutations(a){return a.length?a.flatMap(x=>permutations(a.filter(y=>x!==y)).map(p=>x+p)):['']}
@@ -29,7 +30,7 @@ export function workshop(reset){
   if(!g.stock[kind])kind=Math.max(0,g.stock.findIndex(Boolean))
   for(const el of document.querySelectorAll('.stock'))el.innerHTML=types.map((s,i)=>`<button class="${mode==='wires'&&kind===i&&g.stock[i]?'selected':''}" data-kind="${i}">${s}<b>×${g.stock[i]}</b><span>${life[i]} tiros</span></button>`).join('')
   $('lines').innerHTML=g.lines.map(({type,left,wait},i)=>`<div><div class=row><b style="color:${colors[i]}">${i+1} · ${types[type]}</b>${left?'<span>'+left+' / '+life[type]+'</span>':'<em>Rompido</em><button data-fix="'+i+'" '+(g.stock[kind]?'':'disabled')+'>Trocar</button>'}</div><i style="--hue:${colors[i]};--v:${100*left/life[type]}%"></i></div>`).join('')
-  $('how').textContent=g.stock.some(Boolean)?'Para trocar à mão, escolha o fio da reserva e toque em Trocar. A ligação do chip é mantida.':'Sem reserva. Procure máquinas ou recolha fios dos inimigos.'
+  $('how').textContent=g.stock.some(Boolean)?'Para trocar à mão, escolha o fio da reserva e toque em Trocar. A ligação do chip é mantida.':'Sem reserva. A chama piloto funciona sem fios. Derrote inimigos de perto ou extraia peças.'
  }
  $('gearGrid').onclick=e=>{
   const i=Number(e.target.closest('button')?.dataset.part)
@@ -51,8 +52,8 @@ export function workshop(reset){
  function render(){
  if(!drag)garage()
  $('serial').textContent='BRASA  /  Nº '+arm.serial
- $('power').textContent=energy(g)*(100+arm.boost)/100+'%'
- $('power').style.color=arm.boost>0?'#74f5be':arm.boost<0?'#ff8069':'#ffd887'
+ $('power').textContent=(energy(g)?energy(g)*(100+arm.boost)/100:pilotPercent)+'%'
+ $('power').style.color=!energy(g)?'#ff9950':arm.boost>0?'#74f5be':arm.boost<0?'#ff8069':'#ffd887'
  $('mount').hidden=arm.installed;$('circuit').hidden=!arm.installed
  $('amount').textContent=Object.keys(arm.tried).length+' / 24 testadas'
  $('help').textContent=arm.installed?'Arraste cada fio até uma entrada. Para trocar dois fios, ligue um deles à entrada do outro.':'Arraste o chip até o encaixe no braço ou toque no chip e depois no encaixe.'

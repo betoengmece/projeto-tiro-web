@@ -1,0 +1,89 @@
+# Brasa · Estrada das Ruínas
+
+[Jogar no navegador](https://betoengmece.github.io/projeto-tiro-web/brasa/) · [Progressão da história](#progressão-da-história) · [Como contribuir](#como-contribuir)
+
+Um viajante e sua raposa cruzam um país coberto de carcaças de robôs. O destino é o Vale do Silício, onde começou a catástrofe. A cada região, o viajante precisa decidir quanto do próprio corpo aceita substituir pela tecnologia que destruiu o mundo.
+
+Este guia separa o que já dá para jogar, as decisões de história e as propostas ainda abertas. O projeto está na pasta **brasa/** de um repositório compartilhado com outros projetos.
+
+## Onde estamos
+
+| Estado | Conteúdo |
+| --- | --- |
+| Jogável | Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. |
+| Direção definida | Viagem para oeste, mapa vagamente inspirado nos EUA, peças com funções complementares, substituições corporais irreversíveis e uma missão no Vale do Silício. |
+| Em discussão | Regiões intermediárias, personagens secundários, custo das cirurgias, possibilidade de trocar um implante por outro, desfecho e modo online. |
+
+## O mundo antes da primeira cena
+
+Uma inteligência artificial saiu de controle. Para conter a catástrofe, foi necessário quebrar todos os robôs. Agora as estradas estão cheias de máquinas que ainda têm uma ou duas funções úteis. Uma bomba consegue lançar água. Uma unidade de refrigeração congela o que já estiver molhado. Separadas, as duas são ferramentas limitadas. Juntas, podem abrir um caminho.
+
+A presença de robôs ainda ativos é uma pista a explorar. **Por que Sucatinha voltou a funcionar?** Essa pergunta pode conduzir o primeiro capítulo. A resposta continua aberta.
+
+A paisagem deve carregar parte da história. Mostre o que as pessoas fizeram durante a emergência. Por exemplo, numa oficina abandonada, dez carcaças diferentes podem ter o mesmo cabo cortado. Mais adiante, o jogador encontra uma máquina com esse cabo recém-emendado. A raposa pode notar o ruído antes do jogador.
+
+## Progressão da história
+
+O início, a direção da viagem e o destino estão definidos. Os nomes intermediários, as pistas e os encontros abaixo são propostas para orientar contribuições. A estrada inicial é a única etapa jogável hoje.
+
+| Etapa | O que o jogador faz | O que descobre e por que segue adiante |
+| --- | --- | --- |
+| 1 · Estrada das Ruínas | Encaixa o Brasa por fora do braço humano, enfrenta Sucatinha, recolhe o primeiro chip e abre uma carcaça. | Uma oficina na rota 07 contém sinais de desmonte deliberado. Uma marca no chip aponta para uma estação a oeste. |
+| 2 · Estação de bombeamento | Encontra uma bomba e um módulo de frio. Molha um canal seco e congela a água para atravessar. | O registro de emergência da estação explica por que a população precisou destruir as máquinas. Falta a mensagem que originou a ordem. |
+| 3 · Pátio de carga | Usa óleo e fogo para abrir uma passagem ou procura uma saída entre as oficinas. Encontra sobreviventes que reaproveitam peças. | Um técnico reconhece a origem do chip. Aparelhos de regiões distantes voltaram a funcionar na mesma noite. |
+| 4 · Clínica de fronteira | Conhece o primeiro cibermédico e pode escolher uma substituição permanente. Quem recusar continua a viagem com encaixes externos. | O médico conhece outro viajante que seguiu o sinal para o oeste. O equipamento dele ainda transmite. |
+| 5 · Corredor do Pacífico | Combina ferramentas, defesa, luz e combate para chegar à origem do sinal. | Registros locais ligam a reativação das máquinas ao complexo onde a IA saiu de controle. |
+| 6 · Vale do Silício | Entra no complexo e usa o que aprendeu para intervir na origem da catástrofe. | O objetivo é consertar o que deu errado. A causa exata e a solução final ainda precisam ser decididas. |
+
+A geografia deve sugerir os Estados Unidos pela silhueta e pelas mudanças de paisagem. O jogador precisa entender que está avançando para oeste mesmo sem abrir o mapa. A divisão técnica entre regiões ainda pode mudar.
+
+### Uma primeira missão para implementar
+
+**O fio emendado** é uma proposta pequena que cabe no mapa atual.
+
+1. Ao recolher o primeiro chip, o jogador vê uma gravação curta na peça. “Rota 07 · Estação de bombeamento”.
+2. Uma carcaça próxima tem um fio novo sobre metal corroído. Ao examiná-la, a raposa olha na direção do som de uma bomba.
+3. A placa de saída para oeste passa a indicar a estação. A missão termina na placa, mesmo enquanto a próxima região estiver em desenvolvimento.
+
+Para considerar a missão pronta, teste também um jogador que já possui o chip, outro que saqueou a carcaça antes do combate e outro que recarregou a página no meio da missão. Todos precisam conseguir chegar à placa sem duplicar recompensas.
+
+## Regras para criar peças
+
+Existem **seis espaços**. Cabeça, braço direito, corpo, braço esquerdo, coxas e botas. Fios e chips pertencem ao equipamento. Cada peça deve ter uma função clara e ocupar um desses espaços.
+
+| Peça proposta | Função própria | Interação possível |
+| --- | --- | --- |
+| Bomba de água | Molha o alvo ou o chão | Prepara o terreno para gelo ou eletricidade. |
+| Unidade de frio | Congela água existente | Forma uma travessia ou prende um inimigo molhado. |
+| Injetor de óleo | Espalha combustível | O Brasa incendeia o rastro. |
+| Bobina | Produz uma descarga | Atinge alvos ligados por uma poça. |
+| Visor de clarão | Emite luz intensa | Cega sensores por alguns instantes. |
+| Pistão de impacto | Golpeia de perto | Quebra uma barreira ou empurra um inimigo. |
+| Placa de blindagem | Protege o corpo | Permite aguentar golpes enquanto se usa outra ferramenta. |
+
+O **encaixe externo** preserva o membro humano e usa a potência normal da peça. Mais adiante, o **cibermédico** poderá substituir aquela parte do corpo e dobrar a potência da peça. A perda da parte humana é definitiva. A escolha deve explicar a consequência antes da confirmação e aparecer no modelo do personagem. Ainda falta decidir se um implante poderá ser trocado por outro.
+
+### Fios e chips já implementados
+
+- Cada um dos quatro fios alimenta 25% da energia. Cobre dura 16 disparos, isolado 28 e blindado 44. Os fios encontrados no braço inicial já estão parcialmente gastos.
+- A troca automática vem ligada. Usa a reserva mais simples depois de dois disparos com falha. Se todos romperem, começa imediatamente quando há estoque. O jogador pode desligá-la em **Inventário → Braço direito → Fios**.
+- Com zero fios ativos, a chama piloto tem alcance curto e causa 12% do dano básico, independentemente do chip. Um jogador sem recursos ainda precisa conseguir vencer um inimigo e recuperar um fio.
+- Quatro fios em quatro entradas exclusivas formam 24 arranjos. Por braço, dois dão +20%, sete dão −20% e quinze mantêm a potência. Trocar um fio preserva a ligação. Com três fios ativos e bônus de 20%, o dano efetivo é 90%.
+- A tabela é sorteada por peça e salva no navegador. Futuramente, inteligência ou dicas de um NPC poderão ajudar em circuitos maiores. Uma eventual versão online precisará definir como guardar os resultados de cada item.
+
+## Como contribuir
+
+Na raiz do repositório, execute `python3 -m http.server 8000` e abra [o jogo local](http://localhost:8000/brasa/). Use um perfil de navegador separado para testar uma partida nova. O progresso é local, na chave `brasa:arm:01`.
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| [brasa.js](brasa.js) | Personagem, raposa, controles, combate, coleta e animações. |
+| [world.js](world.js) | Terreno, colisões, carcaças, mapa e vento. Mantenha as raízes fixas e preserve os identificadores dos destroços já saqueados. |
+| [gear.js](gear.js) | Estoque, desgaste, recompensas e atualização de partidas antigas. |
+| [fire.js](fire.js) | Dano e alcance usados pelo combate e pela animação. |
+| [workshop.js](workshop.js) e [index.html](index.html) | Inventário, ligações, persistência e interface de toque. |
+| [perf.js](perf.js) | Otimizações de renderização. |
+
+Faça uma mudança pequena por vez, limitada a esta pasta. Na proposta de alteração, descreva o que o jogador faz, qual pista ou habilidade recebe e como você testou. Marque ideias de roteiro como propostas até serem decididas. Atualize a tabela de estado quando algo se tornar jogável.
+
+Antes de enviar, confira a tela de celular, os controles de teclado, uma partida antiga e uma nova. Se alterar combate ou inventário, teste a recuperação sem fios, a troca manual, a automática e a persistência após recarregar. Se alterar o mapa, revisite uma carcaça já saqueada.

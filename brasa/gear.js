@@ -2,8 +2,10 @@ export const types=['Cobre','Isolado','Blindado'],life=[16,28,44]
 export const slots=['Cabeça','Braço direito','Corpo','Braço esquerdo','Coxas','Botas']
 export const parts=['Visor','Brasa','Peitoral','Manopla','Grevas','Botas']
 export function initGear(a){
- a.gear??={auto:false,stock:[2,0,0],lines:[5,9,13,16].map(left=>({type:0,left,wait:0})),
+ a.gear??={auto:true,autoVersion:1,stock:[2,0,0],lines:[5,9,13,16].map(left=>({type:0,left,wait:0})),
   scrap:{},found:[0,1,0,0,0,0],equipped:[false,true,false,false,false,false],kills:0}
+ // Ativa uma única vez em partidas anteriores à nova configuração padrão.
+ if(!a.gear.autoVersion){a.gear.auto=true;a.gear.autoVersion=1}
  return a.gear
 }
 export const energy=g=>g.lines.reduce((n,l)=>n+(l.left>0?25:0),0)

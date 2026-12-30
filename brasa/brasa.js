@@ -1,7 +1,7 @@
-import {energy,loot,nextRepair,pulse,replace} from './gear.js'
+import {energy,loot,nextRepair,pulse,replace} from './gear.js?v=piloto'
 import {prepare,landscape,collide,mapView,X,Z,terrain} from './world.js?v=fios'
-import {flame} from './fire.js'
-import {workshop} from './workshop.js?v=fios'
+import {flame} from './fire.js?v=piloto'
+import {workshop} from './workshop.js?v=piloto'
 import {bake,glow,setText,quality} from './perf.js'
 import * as T from './three.module.min.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
@@ -350,13 +350,13 @@ function tick(dt){
  shell.position.y=1.04+.105*sin(t*4)
  shell.rotation.set(-.42+hit,.0,.07*sin(t*3)+hit*sin(t*66))
  bot.rotation.y=atan2(p.x-b.x,p.z-b.z)*.72
- if(range>4.45){let k=dt*1.66/range;b.x+=(p.x-b.x)*k;b.z+=(p.z-b.z)*k}
+ if(range>(energy(gear)?4.45:2.9)){let k=dt*1.66/range;b.x+=(p.x-b.x)*k;b.z+=(p.z-b.z)*k}
  if(power>.1&&t-born>.42){
  let {tip,axis}=nozzle()
  let x=b.x-tip.x,z=b.z-tip.z,along=x*axis.x+z*axis.z,side=Math.abs(x*axis.z-z*axis.x)
- const jetStats=flame(power,shop.data.boost)
+ const jetStats=flame(power,shop.data.boost,playable()?energy(gear):100)
  if(along>-.58&&along<jetStats.reach+.51&&side<.65+.14*max(0,along)){
- hit=.145;hp-=dt*jetStats.dps*energy(gear)/100
+ hit=.145;hp-=dt*jetStats.dps
  if(hp<=0){
  bot.visible=false;respawn=t+3.5
  for(let i=0;i<25;i++)burst.push({x:b.x,z:b.z,y:1,a:i*2.4,v:1+Math.random()*2,life:.72})
@@ -375,7 +375,7 @@ function tick(dt){
  }
  for(let s of burst){s.life-=dt;s.x+=cos(s.a)*s.v*dt;s.z+=sin(s.a)*s.v*dt;s.y+=dt*(s.life*11-5)}
  if(burst.length)burst=burst.filter(s=>s.life>0)
- setText(hint,!energy(gear)?'Sem energia · Troque os fios no inventário':near?'Extraia peças da máquina':drop.visible?'Recolha o material':!bot.visible?'Explore a estrada':shop.data.owned?'Segure a chama para atacar':finePointer.matches?'WASD para andar · Segure espaço para atacar':'Segure a chama para atacar')
+ setText(hint,drop.visible?'Recolha o material':near?'Extraia peças da máquina':!energy(gear)?'Chama piloto · Aproxime-se e ataque':!bot.visible?'Explore a estrada':shop.data.owned?'Segure a chama para atacar':finePointer.matches?'WASD para andar · Segure espaço para atacar':'Segure a chama para atacar')
 }
 function labels(){
  if(!playable())return
@@ -489,7 +489,7 @@ function update(dt){
  let key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b)),mx=dx+key('D','Right')-key('A','Left'),mz=dz+key('S','Down')-key('W','Up'),len=max(1,Math.hypot(mx,mz))
  for(const {o,slot} of armor)o.visible=gear.equipped[slot]
  if(playable())service(dt)
- let firing=locked?age>1.97&&age<3.62:playable()&&held&&!repair&&energy(gear)>0
+ let firing=locked?age>1.97&&age<3.62:playable()&&held&&!repair
  let u=1-Math.exp(-dt*16)
  vx+=((playable()?mx/len:0)-vx)*u;vz+=((playable()?mz/len:0)-vz)*u
  let v=Math.hypot(vx,vz)
@@ -558,14 +558,14 @@ function flameFill(color){
 }
 function jet(){
  let {tip,axis}=nozzle()
- const jetStats=flame(power,shop.data.boost)
+ const jetStats=flame(power,shop.data.boost,playable()?energy(gear):100)
  heat.position.copy(tip).addScaledVector(axis,.32);heat.intensity=jetStats.intensity*(4+sin(t*44))
  if(power<.01||!lower.visible)return
  let [x,y]=screen(tip),length=jetStats.reach
  let ax=axis.x,ay=.72*axis.z-.694*axis.y
  let A=atan2(ay,ax),L=S*length*Math.hypot(ax,ay)
- glow(back,x+L*.55*cos(A),y+L*.55*sin(A)+S*.66,length*S*.51,S*1.18,'#ff6800a0')
- c.save();c.translate(x,y);c.rotate(A);c.scale(L,S*power*(playable()?.5+energy(gear)/200:1))
+ glow(back,x+L*.55*cos(A),y+L*.55*sin(A)+S*.66,length*S*.51,S*1.18*jetStats.width,'#ff6800a0')
+ c.save();c.translate(x,y);c.rotate(A);c.scale(L,S*power*jetStats.width)
  c.globalCompositeOperation='lighter'
  for(let i=0;i<7;i++)glow(c,i*.135,0,.34,.28+i*.16,'#fa420034')
  c.globalCompositeOperation='source-over'

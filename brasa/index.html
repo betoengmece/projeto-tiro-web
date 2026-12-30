@@ -132,7 +132,7 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 <div class=row id=tabs><button id=maint>Fios</button><button id=puzzle>Chip</button></div>
 <div id=maintenance>
 <label id=switch><input type=checkbox id=automatic><span>Habilitar troca de fio automática</span></label>
-<p id=rules>Cada fio fornece 25% da energia. Após 2 tiros com falha, a troca usa a reserva mais simples. Cada toque ou 0,8 s de jato conta como um tiro. Com 0% a troca é imediata.</p>
+<p id=rules>Cada fio fornece 25% da energia. Após 2 tiros com falha, a troca usa a reserva mais simples. Cada toque ou 0,8 s de jato conta como um tiro. Com 0%, a troca é imediata se houver reserva. Sem fios, resta a chama piloto.</p>
 <div id=lines></div>
 <div class=stock></div>
 <p id=how></p>
@@ -149,4 +149,4 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 <footer><span id=amount></span> · −20%, 0% ou +20%</footer></div>
 </div></div><p id=warn hidden>O navegador bloqueou o salvamento local.</p>
 <button id=new>Novo braço</button></section><div id=ghost hidden>▣</div></div>
-<script type=module src="brasa.js?v=desgaste"></script></html>
+<script type=module src="brasa.js?v=piloto"></script></html>
