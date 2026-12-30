@@ -124,6 +124,30 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 #ice{right:calc(7% + 82px);bottom:calc(max(6%,env(safe-area-inset-bottom)) + 78px);background:#cfeef5;color:#12323d;border:2px solid #fff}
 .tool.wait{filter:brightness(.55)}
 </style>
+<div id=term hidden><section role=dialog aria-label="Terminal de módulos">
+<div class=head><small>TERMINAL · ESTAÇÃO 07</small><button id=termX aria-label="Fechar o terminal">×</button></div>
+<div class=mods><div id=modPump><b>Bomba</b><span>jato de água</span></div><div id=modCold><b>Frio</b><span>congela o molhado</span></div></div>
+<pre id=termLog></pre>
+<div class=prog><i id=termBar></i></div><div id=termPct></div>
+<button id=termGo>Baixar e instalar</button>
+</section></div>
+<style>
+#term{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#04121acc;padding:14px}
+#term section{width:min(360px,100%);background:#061a20;border:1px solid #4fd6e8;border-radius:14px;padding:14px;box-shadow:0 0 40px #2fc8e040,inset 0 0 30px #1a6c7a40;font-family:monospace}
+#term .head{display:flex;justify-content:space-between;align-items:center}
+#term small{color:#7ff0ff}
+#termX{width:36px;height:36px;border-radius:50%;font-size:22px;box-shadow:none}
+.mods{display:flex;gap:8px;margin:12px 0}
+.mods div{flex:1;border:1px dashed #3d6b75;border-radius:10px;padding:10px 6px;text-align:center;color:#86a9b1}
+.mods b{display:block;font-size:16px}.mods span{font-size:11px}
+.mods .ok{border:1px solid #70ffb0;color:#b9ffd8;background:#0f3a2a}
+#termLog{height:112px;margin:0 0 10px;font-size:12px;line-height:1.55;color:#9fe9f5;white-space:pre-wrap;overflow:hidden}
+.prog{height:10px;border:1px solid #3d8794;border-radius:6px;overflow:hidden}
+#termBar{display:block;height:100%;width:0;background:linear-gradient(90deg,#1f9bd0,#7ff0ff)}
+#termPct{text-align:right;font-size:12px;color:#7ff0ff;margin:4px 0 10px}
+#termGo{width:100%;padding:13px;border-radius:10px;background:#12606f;font-weight:800;box-shadow:none}
+#termGo:disabled{opacity:.55}
+</style>
 <div id=notice hidden></div>
 <div id=modal hidden><section id=shop role=dialog aria-label="Inventário">
 <div class=row><h2>Inventário</h2><button id=close aria-label="Voltar ao jogo">×</button></div>
@@ -156,4 +180,4 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 <footer><span id=amount></span> · −20%, 0% ou +20%</footer></div>
 </div></div><p id=warn hidden>O navegador bloqueou o salvamento local.</p>
 <button id=new>Novo braço</button></section><div id=ghost hidden>▣</div></div>
-<script type=module src="brasa.js?v=arte"></script></html>
+<script type=module src="brasa.js?v=fx"></script></html>

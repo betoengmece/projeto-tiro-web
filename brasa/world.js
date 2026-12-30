@@ -1,4 +1,4 @@
-import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=arte'
+import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=fx'
 const {sin,cos,min,max,abs,floor,ceil,PI,hypot}=Math
 export const X=54,Z=68
 export const bounds=x=>inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}

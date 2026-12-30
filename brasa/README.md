@@ -29,7 +29,7 @@ O início, a direção da viagem e o destino estão definidos. Os nomes intermed
 | Etapa | O que o jogador faz | O que descobre e por que segue adiante |
 | --- | --- | --- |
 | 1 · Estrada das Ruínas | Encaixa o Brasa por fora do braço humano, enfrenta Sucatinha, recolhe o primeiro chip e abre uma carcaça. | Uma oficina na rota 07 contém sinais de desmonte deliberado. Uma marca no chip aponta para uma estação a oeste. |
-| 2 · Estação de bombeamento | Encontra uma bomba e um módulo de frio. Molha um canal seco e congela a água para atravessar. | O registro de emergência da estação explica por que a população precisou destruir as máquinas. Falta a mensagem que originou a ordem. |
+| 2 · Estação de bombeamento | Conecta o chip a um terminal e baixa os módulos de bomba e frio. Molha um canal seco e congela a água para atravessar. | O registro de emergência da estação explica por que a população precisou destruir as máquinas. Falta a mensagem que originou a ordem. |
 | 3 · Pátio de carga | Usa óleo e fogo para abrir uma passagem ou procura uma saída entre as oficinas. Encontra sobreviventes que reaproveitam peças. | Um técnico reconhece a origem do chip. Aparelhos de regiões distantes voltaram a funcionar na mesma noite. |
 | 4 · Clínica de fronteira | Conhece o primeiro cibermédico e pode escolher uma substituição permanente. Quem recusar continua a viagem com encaixes externos. | O médico conhece outro viajante que seguiu o sinal para o oeste. O equipamento dele ainda transmite. |
 | 5 · Corredor do Pacífico | Combina ferramentas, defesa, luz e combate para chegar à origem do sinal. | Registros locais ligam a reativação das máquinas ao complexo onde a IA saiu de controle. |
@@ -108,3 +108,9 @@ Na raiz do repositório, execute `python3 -m http.server 8000` e abra [o jogo lo
 Faça uma mudança pequena por vez, limitada a esta pasta. Na proposta de alteração, descreva o que o jogador faz, qual pista ou habilidade recebe e como você testou. Marque ideias de roteiro como propostas até serem decididas. Atualize a tabela de estado quando algo se tornar jogável.
 
 Antes de enviar, confira a tela de celular, os controles de teclado, uma partida antiga e uma nova. Se alterar combate ou inventário, teste a recuperação sem fios, a troca manual, a automática e a persistência após recarregar. Se alterar o mapa, revisite uma carcaça já saqueada.
+
+### Módulos e efeitos
+
+- Habilidades novas não são itens no chão: o chip do braço conecta a um terminal eletrônico, baixa o firmware e grava o módulo no corpo. Manter essa regra nas próximas habilidades (ideia a confirmar para o resto da história).
+- Fechar o terminal antes de 100% não instala nada.
+- Água e frio usam `efeitos.js`: jato em camadas, com o mesmo nível de acabamento do fogo, poça ou geada no chão e cristais nos congelados.

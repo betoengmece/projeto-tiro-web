@@ -78,7 +78,10 @@ export function drawCanal(c,S,ox,oy,W,H,t){
  for(const z of canal.water.keys()){
   const y=zy(z-1.1),hh=row*2.2,g=c.createLinearGradient(x,0,x+w,0)
   g.addColorStop(0,'#5fb3bdc0');g.addColorStop(.25,'#1d647ae8');g.addColorStop(.6,'#2b829aee');g.addColorStop(1,'#73c4c8c0')
-  c.fillStyle=g;c.beginPath();c.roundRect(x+.05*S,y,w-.1*S,hh,.5*S);c.fill()
+  c.fillStyle=g;c.beginPath()
+  for(let i=0;i<=40;i++){const u=i/20,top=u<=1,k=top?u:2-u,px=x+.05*S+(w-.1*S)*k,edge=Math.sin(k*17+z+t*2.2)*.12+Math.sin(k*7-t*1.6)*.1,round=Math.pow(Math.abs(k*2-1),6)*hh*.36
+   c.lineTo(px,top?y+edge*row+round:y+hh+edge*row-round)}
+  c.closePath();c.fill();c.strokeStyle='#d5f6fb99';c.lineWidth=2;c.stroke()
   c.strokeStyle='#bfeff5';c.lineWidth=Math.max(1,S*.045)
   for(let i=0;i<5;i++){
    const a=y+hh*(.16+i*.17)+Math.sin(t*4+i+z)*row*.08,bx=x+w*(.1+((i*.37+t*.13)%1)*.55)
@@ -118,4 +121,27 @@ export function drawTerminal(c,x,y,S,t){
  c.fillStyle='#2b3438';c.fillRect(x-.55*S,y-1.25*S,1.1*S,1.25*S)
  c.fillStyle=Math.sin(t*3)>-.6?'#66f0c0':'#2f7a66';c.fillRect(x-.4*S,y-1.1*S,.8*S,.5*S)
  c.fillStyle='#e0a94a';c.fillRect(x-.4*S,y-.4*S,.8*S,.1*S)
+}
+
+// Armário do terminal de módulos, na entrada.
+export function drawRack(c,x,y,S,t,done){
+ const u=S/40,col=done?'#70ffb0':'#5fe6ff'
+ c.save();c.translate(x,y);c.scale(u,u)
+ c.fillStyle='#0b0f1270';c.beginPath();c.ellipse(4,3,40,14,0,0,7);c.fill()
+ c.strokeStyle='#14181c';c.lineWidth=6;c.lineCap='round'
+ for(const [a,b] of [[-52,12],[48,16]]){c.beginPath();c.moveTo(a>0?18:-18,-4);c.quadraticCurveTo(a*.7,-2,a,b);c.stroke()}
+ const g=c.createLinearGradient(-26,0,26,0);g.addColorStop(0,'#5a646a');g.addColorStop(.5,'#3b444a');g.addColorStop(1,'#1f262b')
+ c.fillStyle=g;c.beginPath();c.roundRect(-26,-76,52,76,5);c.fill();c.strokeStyle='#0d1114';c.lineWidth=2;c.stroke()
+ c.fillStyle='#c99b32';c.fillRect(-26,-12,52,7);c.fillStyle='#1c2227';for(let i=-22;i<24;i+=12)c.fillRect(i,-12,6,7)
+ c.fillStyle='#07181d';c.beginPath();c.roundRect(-20,-69,40,32,3);c.fill();c.strokeStyle=col;c.lineWidth=1.5;c.stroke()
+ c.fillStyle=col;c.globalAlpha=.8
+ for(let i=0;i<5;i++)c.fillRect(-16,-64+i*5.5,8+22*Math.abs(Math.sin(i*3+Math.floor(t*3)*.7)),2)
+ c.globalAlpha=1
+ for(let i=0;i<6;i++){c.fillStyle=Math.sin(t*5+i*2.1)>0?(i%2?'#ffbe52':col):'#27333a';c.fillRect(-20+i*7,-31,4,4)}
+ c.fillStyle='#11171b';for(let i=0;i<3;i++)c.fillRect(-20,-23+i*3.5,40,1.8)
+ c.strokeStyle='#8a939a';c.lineWidth=2.5;c.beginPath();c.moveTo(18,-76);c.lineTo(22,-94);c.stroke()
+ c.fillStyle=col;c.beginPath();c.arc(22,-95,3.5,0,7);c.fill()
+ c.globalCompositeOperation='lighter';c.strokeStyle=col
+ for(let i=0;i<3;i++){const k=(t*.8+i/3)%1;c.globalAlpha=(1-k)*.7;c.lineWidth=1.5;c.beginPath();c.arc(22,-95,6+k*18,-2.6,-.5);c.stroke()}
+ c.restore()
 }

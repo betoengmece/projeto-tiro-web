@@ -1,10 +1,11 @@
 import {energy,loot,nextRepair,pulse,replace} from './gear.js?v=estacao'
-import {prepare,landscape,collide,mapView,bounds,terrain} from './world.js?v=arte'
+import {prepare,landscape,collide,mapView,bounds,terrain} from './world.js?v=fx'
 import {flame} from './fire.js?v=piloto'
+import {LIFE,water as waterJet,frost,flake,stain,cluster} from './efeitos.js?v=fx'
 import {workshop} from './workshop.js?v=estacao'
 import {bake,glow,setText,quality} from './perf.js?v=estacao'
-import {enemies} from './inimigos.js?v=arte'
-import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal} from './estacao.js?v=arte'
+import {enemies} from './inimigos.js?v=fx'
+import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal,drawRack} from './estacao.js?v=fx'
 import * as T from './three.module.min.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
 const {sin,cos,PI,abs,min,max,sqrt,atan2}=Math,clamp=(x,a=0,b=1)=>max(a,min(x,b)),ease=a=>(a=clamp(a))*a*(3-2*a)
@@ -260,7 +261,8 @@ block(coldModel,0xd8e4e2,0,.16,-.64,.27,.33,.16);for(let i of [-1,1])ell(coldMod
 const foes=enemies({ell,block,band,group},scene)
 const story=gear.story,water=$('water'),ice=$('ice')
 canal.bridges.push(...story.bridges)
-let stun=0,wetAim=0,iceAim=0,lookWest=0
+let stun=0,wetAim=0,iceAim=0,lookWest=0,casts=[],marks=[],install=null
+const term=$('term'),termBar=$('termBar'),termLog=$('termLog'),termGo=$('termGo')
 const has=slot=>gear.equipped[slot]&&gear.alt[slot]
 const charge=$('charge'),bars=$('bars').children,extract=$('extract'),notice=$('notice')
 let repair=null,shot=0,near=null,expiry=0,markers=[]
@@ -293,7 +295,7 @@ function service(dt){
  }
 }
 function salvage(){
- if(!playable()||shop.open||!mapShade.hidden||!near)return
+ if(!playable()||shop.open||!mapShade.hidden||!term.hidden||!near)return
  if(near.act){near.act();near=null;extract.hidden=true;return}
  const msg=loot(gear,near.wreck)
  if(!msg)return
@@ -303,12 +305,12 @@ function salvage(){
 }
 // ---------------------------------------------------------------- história e viagem
 function travel(to){
- finishShot();clearInput();power=vx=vz=stun=0
+ casts=[];marks=[];finishShot();clearInput();power=vx=vz=stun=0
  p.set(to.x,0,to.z);q.set(to.x+1.3,0,to.z+.7)
  bot.visible=drop.visible=false;burst=[];born=0;respawn=t+2.5
  if(inStation(p.x)){
   foes.reset(story)
-  say(story.pump&&story.cold?'Estação de bombeamento':'A bomba ainda funciona. Procure os módulos perto da entrada.',4)
+  say(story.pump&&story.cold?'Estação de bombeamento':'O terminal perto da entrada ainda tem energia.',4)
  }else foes.hide()
 }
 function points(){
@@ -320,7 +322,8 @@ function points(){
   }})
   return out
  }
- return [{...RETURN,label:'Voltar à rota 07',act:()=>travel(ROAD_BACK)},
+ return [{...PUMP,label:story.pump&&story.cold?'Terminal de módulos':'Conectar o chip ao terminal',act:openTerm},
+  {...RETURN,label:'Voltar à rota 07',act:()=>travel(ROAD_BACK)},
   {...LOG,label:'Ler o registro',act(){
    if(!story.boss)return say('A Comporta ainda protege o terminal.',3)
    story.log=true;shop.save()
@@ -330,8 +333,7 @@ function points(){
 }
 function goal(){
  if(!inStation(p.x))return story.clue?ROAD_SIGN:story.recording?CLUE:null
- if(!story.pump)return PUMP
- if(!story.cold)return COLD
+ if(!story.pump||!story.cold)return PUMP
  if(p.x>CANAL.x)return {x:CANAL.x+CANAL.half+1,z:canal.bridges.length?canal.bridges[0]:p.z}
  const boss=foes.list[foes.list.length-1]
  return boss.alive?boss.pos:!story.log?LOG:WEST_SIGN
@@ -339,32 +341,62 @@ function goal(){
 function storyTick(){
  if(shop.data.owned&&!story.recording){story.recording=true;shop.save();say('Gravação no chip: “Rota 07 · Estação de bombeamento”',5)}
  if(!inStation(p.x))return
- for(const [at,key,slot,msg] of [[PUMP,'pump',3,'Bomba de água no braço esquerdo · Q ou botão azul. Molha alvos e o canal.'],[COLD,'cold',2,'Unidade de frio no corpo · X ou botão branco. Congela o que está molhado.']]){
-  if(story[key]||Math.hypot(at.x-p.x,at.z-p.z)>1.5)continue
-  story[key]=true;gear.equipped[slot]=true;gear.alt[slot]=true;shop.save();say(msg,6)
- }
 }
+// ---------------------------------------------------------------- terminal de módulos
+// Os módulos são firmware: o chip conecta, baixa e grava nas juntas do herói.
+const STEPS=[[0,'Chip reconhecido: braço Brasa'],[.12,'Baixando bomba.fw'],[.45,'Gravando no braço esquerdo'],[.55,'Baixando frio.fw'],[.88,'Gravando no núcleo do peito'],[1,'Instalação concluída']]
+function termView(){
+ const done=story.pump&&story.cold,u=done?1:install??0,shown=STEPS.filter(s=>u>=s[0]&&(u>0||s[0]===0))
+ setText(termLog,shown.map((s,i)=>'> '+s[1]+(i<shown.length-1||u>=1?'  ✓':install===null?'':'…')).join('\n'))
+ termBar.style.width=u*100+'%'
+ setText($('termPct'),Math.floor(u*100)+'%')
+ $('modPump').classList.toggle('ok',u>=.55);$('modCold').classList.toggle('ok',u>=1)
+ setText(termGo,done?'Voltar à estação':install===null?'Baixar e instalar':'Instalando…')
+ termGo.disabled=install!==null&&!done
+}
+function openTerm(){finishShot();clearInput();power=0;install=null;term.hidden=false;termView()}
+function closeTerm(){
+ term.hidden=true;install=null
+ if(story.pump&&story.cold)say('Água: Q ou botão azul. Frio: X ou botão branco. Molhe e depois congele.',6)
+}
+function termTick(dt){
+ if(install===null||story.pump&&story.cold)return
+ install=min(1,install+dt/4.2)
+ if(install>=1){
+  story.pump=story.cold=true
+  for(const slot of [3,2]){gear.equipped[slot]=true;gear.alt[slot]=true}
+  shop.save()
+ }
+ termView()
+}
+termGo.onclick=()=>{
+ if(story.pump&&story.cold)return closeTerm()
+ if(install===null){install=0;termView()}
+}
+$('termX').onclick=closeTerm
 // ---------------------------------------------------------------- bomba e frio
 function aimTool(){
  const e=foes.nearest(p,6.5)
  if(e)return atan2(e.pos.x-p.x,e.pos.z-p.z)
  if(inStation(p.x)&&abs(p.x-CANAL.x)<6)return p.x>CANAL.x?-PI/2:PI/2
- return heading
+ return dir
 }
 function useTool(kind){
- if(!playable()||shop.open||!mapShade.hidden||stun>0)return
+ if(!playable()||shop.open||!mapShade.hidden||!term.hidden||stun>0)return
  const wet=kind==='water'
  if(!has(wet?3:2)||t<(wet?wetAim:iceAim))return
  const a=aimTool();heading=fireAngle=dir=a
  const atCanal=inStation(p.x)&&abs(p.x-CANAL.x)<6
- for(let i=0;i<16;i++)burst.push({x:p.x+sin(a)*.8,z:p.z+cos(a)*.8,y:1.1,a:PI/2-a+(i%5-2)*.16,v:6+i%3*2,life:.55,color:wet?'#55bfff':'#e6fbff'})
+ const kind_=wet?'water':'ice',reach=wet?5:4.6
+ casts=casts.filter(o=>o.kind!==kind_);casts.push({kind:kind_,a,reach,born:t})
+ marks.push({kind:kind_,x:p.x+sin(a)*reach*.9,z:p.z+cos(a)*reach*.9,born:t+.14})
  if(wet){
   wetAim=t+.7;foes.wet(p,a)
   if(atCanal&&pour(CANAL.x,p.z))say('Canal molhado. Agora congele.')
  }else{
   iceAim=t+1.6
   const n=foes.freeze(p,a)
-  if(atCanal&&freeze(CANAL.x,p.z)){story.bridges=[...canal.bridges];shop.save();say('A água virou gelo. Atravesse!',3)}
+  if(atCanal&&freeze(CANAL.x,p.z)){story.bridges=[...canal.bridges];shop.save();for(const d of [-1.3,0,1.3])marks.push({kind:'ice',x:CANAL.x+d,z:canal.bridges.at(-1),born:t+.2});say('A água virou gelo. Atravesse!',3)}
   else if(!n)say('Nada molhado ao alcance.',1.4)
  }
 }
@@ -393,7 +425,7 @@ function stationTick(dt){
    shop.save()
   }
  }
- setText(hint,near?near.label:!story.pump||!story.cold?'Recolha os módulos':p.x>CANAL.x&&!canal.bridges.length?(has(3)&&has(2)?'Molhe o canal e congele':'Equipe a bomba e o frio no Inventário'):!story.boss?'Molhe e congele a Comporta antes do fogo':!story.log?'Leia o registro':'Estação concluída')
+ setText(hint,near?near.label:!story.pump||!story.cold?'Conecte o chip ao terminal':p.x>CANAL.x&&!canal.bridges.length?(has(3)&&has(2)?'Molhe o canal e congele':'Equipe a bomba e o frio no Inventário'):!story.boss?'Molhe e congele a Comporta antes do fogo':!story.log?'Leia o registro':'Estação concluída')
 }
 extract.onclick=salvage
 function salvageHUD(){
@@ -443,7 +475,7 @@ if(gl)bake(scene)
 let hp=100,respawn=0,hit=0,born=0,auto=false,burst=[],timer=0
 function resetBot(){
  finishShot();repair=near=null;charge.hidden=notice.hidden=extract.hidden=water.hidden=ice.hidden=true
- foes.hide();stun=wetAim=iceAim=lookWest=0
+ foes.hide();stun=wetAim=iceAim=lookWest=0;casts=[];marks=[];install=null;term.hidden=true
  bot.visible=drop.visible=false;hp=100;respawn=hit=born=timer=0;auto=false;burst=[];pack.hidden=true;shop.close()
 }
 function inventory(){
@@ -522,10 +554,7 @@ function places(){
   if(!story.clue)at(CLUE,drawClue,t)
  }else{
   at(RETURN,drawSign,'ROTA 07 ▶',true);at(WEST_SIGN,drawSign,'◀ PÁTIO DE CARGA',false);at(LOG,drawTerminal,t)
-  for(const [o,key,col,label] of [[PUMP,'pump','#55bfff','BOMBA'],[COLD,'cold','#dff8ff','FRIO']]){
-   if(story[key])continue
-   const [x,y]=screen(o);glow(c,x,y-S*.4,S,S*.8,col+'aa');c.fillStyle=col;c.font='bold 13px system-ui';c.textAlign='center';c.fillRect(x-S*.25,y-S*.6,S*.5,S*.5);c.fillText(label,x,y-S*.8)
-  }
+  const [rx,ry]=screen(PUMP);drawRack(p.z>PUMP.z?back:c,rx,ry,S,t,story.pump&&story.cold)
  }
  // Seta para o próximo objetivo quando ele está fora da tela.
  const g=goal()
@@ -538,13 +567,22 @@ function places(){
 }
 function monsters(){
  if(!inStation(p.x))return
- for(const s of foes.shots){const [x,y]=screen({x:s.x,z:s.z,y:1});glow(c,x,y,13,13,'#55bfff');c.fillStyle='#dff6ff';c.beginPath();c.arc(x,y,4,0,7);c.fill()}
+ for(const s of foes.shots){
+  const [x,y]=screen({x:s.x,z:s.z,y:1});glow(c,x,y,S*.45,S*.45,'#55bfff')
+  for(let i=4;i>=0;i--){c.fillStyle=i?'#4db8ea':'#eafcff';c.globalAlpha=1-i*.17;c.beginPath();c.arc(x+sin(t*30+i*2)*i,y+cos(t*27+i)*i,S*(.14-i*.022),0,7);c.fill()}
+  c.globalAlpha=1
+ }
  for(const e of foes.list){
   if(!e.alive)continue
   let [x,y]=screen(e.pos)
   if(x<-60||x>W+60||y<0||y>H+80)continue
   glow(back,x,y,e.k.r*S,e.k.r*S*.45,'#111518b0')
-  if(e.frozen>0){glow(c,x,y-S*.6,e.k.r*S*1.2,e.k.r*S*1.3,'#aeeaffa0');c.strokeStyle='#e8fbff';c.lineWidth=2;c.beginPath();c.ellipse(x,y,e.k.r*S,e.k.r*S*.5,0,0,7);c.stroke()}
+  if(e.frozen>0){
+   glow(c,x,y-S*.6,e.k.r*S*1.4,e.k.r*S*1.5,'#bdeeffb0');cluster(c,x,y,S,e.k.r*.95,min(1,(e.type==='guarda'?5:4)-e.frozen)*4>1?1:((e.type==='guarda'?5:4)-e.frozen)*4,e.k.r*9)
+   c.strokeStyle='#fff';c.lineWidth=max(1,S*.025)
+   for(let i=0;i<5;i++){c.globalAlpha=abs(sin(t*3+i*1.7));flake(c,x+sin(i*2.6)*e.k.r*S,y-S*e.k.tall*.55*((i*.31)%1),S*.09,i)}
+   c.globalAlpha=1
+  }
   else if(e.wet>0){c.fillStyle='#55bfff';for(let i=0;i<4;i++){const u=(t*1.6+i*.27)%1;c.fillRect(x+(i-1.5)*e.k.r*S*.45,y-S*e.k.tall*.7*(1-u),3,7)}}
   if(e.state==='aim'){c.fillStyle='#ffdf5a';c.font='bold 22px system-ui';c.textAlign='center';c.fillText('!',x,y-S*e.k.tall*.78-22)}
   if(e.type!=='guarda'&&e.hp===e.k.hp&&Math.hypot(e.pos.x-p.x,e.pos.z-p.z)>8)continue
@@ -597,6 +635,7 @@ function playable(){return start>=0&&t-start>3.85}
 window.onkeydown=e=>{
  if(e.code==='KeyM'||(!mapShade.hidden&&e.code==='Escape')){toggleMap();return}
  if(!mapShade.hidden)return
+ if(!term.hidden){if(e.code==='Escape')closeTerm();return}
  if(shop.open){if(e.code==='Escape')shop.close();return}
  if(e.code==='KeyF'&&!e.repeat)salvage()
  if(e.code==='KeyQ')useTool('water')
@@ -619,7 +658,7 @@ function point(e){
  }
 }
 window.onpointerdown=e=>{
- if(!mapShade.hidden||shop.open||e.target.closest('#atlas,#mapShade,#reset,#equip,#pack,#extract,#water,#ice,#modal'))return
+ if(!mapShade.hidden||shop.open||e.target.closest('#atlas,#mapShade,#reset,#equip,#pack,#extract,#water,#ice,#modal,#term'))return
  if(start<0){take();return}
  if(!playable())return
  if(e.target.closest('#fire')||e.pointerType==='mouse'&&!e.target.closest('#stick')||e.clientX>W*.5&&!e.target.closest('#stick')){
@@ -672,6 +711,8 @@ function update(dt){
  p.x=clamp(p.x+vx*move,edges.x0,edges.x1);p.z=clamp(p.z+vz*move,edges.z0,edges.z1);collide(p)
  let d=1-Math.exp(-dt*7)
  let desired=locked?.7+pose*.78:held?fireAngle:v>.08?dir:attached?.56:.62
+ const cast=casts.findLast(o=>t-o.born<.55)
+ if(cast&&!firing)desired=cast.a
  let oldHeading=heading
  animateDuo(p,dt)
  heading=oldHeading+angleDiff(desired,oldHeading)*u
@@ -683,6 +724,7 @@ function update(dt){
  chest.rotation.y*=1-pose;chest.rotation.x*=1-pose
  face.rotation.x+=.26*k-.24*pose
  }
+ if(casts.some(o=>o.kind==='water'&&t-o.born<.55)){hands[1].shoulder.rotation.set(-1.45,0,.12);hands[1].elbow.rotation.x=-.08}
  let tx=p.x+(p.x<edges.x0+1.6?1.38:-1.38),tz=p.z+.7
  if(playable()&&v>.1){tx=p.x-1.64*vx-.58;tz=p.z-1.64*vz+.42}
  let a=tx-q.x,b=tz-q.z,l=Math.hypot(a,b)
@@ -704,6 +746,8 @@ function update(dt){
 }
 function ground(){
  landscape(back,front,S,ox,oy,p,W,H,t)
+ marks=marks.filter(o=>t-o.born<2.8)
+ for(const o of marks){const [x,y]=screen(o);if(x>-99&&x<W+99&&y>-99&&y<H+99)stain(back,x,y,S,o.kind,t-o.born,o.x*7+o.z)}
  for(let o of [p,q,item]){
  if(o===item&&start>=0&&t-start>1.1)continue
  let [x,y]=screen(o),k=S*(o===p?1.12:.78)
@@ -772,6 +816,19 @@ function jet(){
  }
  c.restore()
 }
+// Água e frio saem do próprio módulo e acompanham o herói.
+function spray(){
+ casts=casts.filter(o=>t-o.born<LIFE[o.kind])
+ for(const o of casts){
+  const wet=o.kind==='water'
+  if(wet){pumpModel.updateWorldMatrix(true,false);pumpModel.localToWorld(scratch.set(0,-.46,0))}
+  else{coldModel.parent.getWorldPosition(scratch);scratch.x+=sin(o.a)*.55;scratch.z+=cos(o.a)*.55}
+  const [x,y]=screen(scratch),dx=sin(o.a)*o.reach*S,dy=cos(o.a)*o.reach*S*.72+(scratch.y-.35)*.5*S
+  ;(wet?waterJet:frost)(c,x,y,dx,dy,S,t,t-o.born)
+  const age=t-o.born
+  if(!wet&&age>.2){const [a,b]=screen({x:p.x+sin(o.a)*o.reach,z:p.z+cos(o.a)*o.reach});c.save();c.globalAlpha=age>.65?max(0,(LIFE.ice-age)/.3):1;cluster(c,a,b,S,.75,min(1,(age-.2)*4),o.born*7);c.restore()}
+ }
+}
 function overlay(){
  c.clearRect(0,0,W,H)
  c.fillStyle='#cbc2ac'
@@ -796,7 +853,7 @@ function overlay(){
  for(let j=0;j<27;j++){let d=j*3.882,s=S*(.52+.53*sin(j*7));c.strokeStyle='#fffac5';c.lineWidth=2;c.beginPath();c.moveTo(x+a*cos(d)*s,y+a*sin(d)*s);c.lineTo(x+cos(d)*(a+.17)*s,y+sin(d)*(a+.17)*s);c.stroke()}
  c.globalAlpha=1
  }
- jet()
+ jet();spray()
 }
 document.addEventListener('visibilitychange',()=>{clearInput();detail.reset(true);last=performance.now()})
 let last=performance.now()
@@ -806,8 +863,10 @@ function loop(now){
  if(now-last<MIN_FRAME&&!redraw){requestAnimationFrame(loop);return}
  let interval=now-last
  let elapsed=clamp((now-last)/1000,0,1.65);last=now
- if(!mapShade.hidden||shop.open){
+ if(!term.hidden)termTick(elapsed)
+ if(!mapShade.hidden||shop.open||!term.hidden){
  detail.reset()
+ if(!term.hidden)redraw=false
  if(redraw)draw()
  requestAnimationFrame(loop);return
  }
