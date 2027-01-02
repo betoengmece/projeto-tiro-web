@@ -1,3 +1,4 @@
+import {plan,RETREAT,LEFT,RIGHT} from './tatica.js'
 // Monstros da estação: modelos, comportamento e reação à água, ao gelo e ao fogo.
 import * as T from './three.module.min.js'
 import {collide} from './world.js?v=prologo'
@@ -216,7 +217,7 @@ export function enemies(kit,scene){
  const shots=[]
  function revive(e){
   e.pos.set(e.home.x,0,e.home.z)
-  Object.assign(e,{hp:e.k.hp,alive:true,state:'idle',timer:1,wet:0,frozen:0,hit:0,lit:0,far:0,moving:0,dirx:0,dirz:1,struck:false})
+  Object.assign(e,{brain:null,hp:e.k.hp,alive:true,state:'idle',timer:1,wet:0,frozen:0,hit:0,lit:0,far:0,moving:0,dirx:0,dirz:1,struck:false})
   e.root.visible=true;e.pivot.rotation.y=0
  }
  // Só acorda os monstros do lugar em que o viajante está.
@@ -229,7 +230,7 @@ export function enemies(kit,scene){
   const d=hypot(x,z)||1
   e.pos.x+=x/d*speed*dt;e.pos.z+=z/d*speed*dt;e.moving=1;collide(e.pos,e.k.r*.6)
  }
- function update(dt,t,p,hurt){
+ function update(dt,t,p,hurt,playerHP=100){
   for(const e of list){
    if(!e.alive)continue
    e.hit=max(0,e.hit-dt);e.wet=max(0,e.wet-dt);e.lit=max(0,e.lit-dt);e.moving=0
@@ -239,39 +240,43 @@ export function enemies(kit,scene){
    e.timer-=dt
    // Não persegue para longe de casa nem sem ver o viajante.
    const walled=inYard(p.x)&&!yard.open&&p.x>GATE.x
+   const free=!walled&&d<=k.sight&&away<=14&&e.state==='idle'
+   const action=free?plan(e,list,p,t,playerHP/100,e.type==='aranha'||e.timer<=0):0
+   const side=action===LEFT?1:action===RIGHT?-1:0
+   const approach=(speed=k.speed)=>move(e,x-z*side*.82,z+x*side*.82,speed,dt)
    if(walled||e.state!=='charge'&&(d>k.sight||away>14)){e.state='idle';if(away>.5)move(e,hx,hz,k.speed*.7,dt)}
+   else if(action===RETREAT)move(e,-x,-z,k.speed,dt)
    else if(e.type==='aranha'){
-    if(e.timer<=0){const side=sin(t*7+e.home.x)>0?1:-1;e.dirx=x/d-z/d*side*.8;e.dirz=z/d+x/d*side*.8;e.timer=.45}
-    move(e,d<2?x:e.dirx,d<2?z:e.dirz,k.speed,dt)
+    if(e.state!=='rest'||d>=2.6)approach()
     if(d<1&&e.state!=='rest'){hurt(e.pos,1.2,.25,false,harm[e.type]);e.state='rest';e.rest=1.3}
     if(e.state==='rest'&&(e.rest-=dt)<=0)e.state='idle'
-    if(e.state==='rest'&&d<2.6)move(e,-x,-z,k.speed*2,dt)
+    if(e.state==='rest'&&d<2.6)move(e,-x,-z,k.speed,dt)
    }else if(e.type==='rolo'){
-    if(e.state==='idle'){move(e,x,z,k.speed,dt);if(d<8&&e.timer<=0){e.state='aim';e.timer=.9}}
+    if(e.state==='idle'){approach();if(d<8&&e.timer<=0){e.state='aim';e.timer=.9}}
     else if(e.state==='aim'){if(e.timer>.3){e.dirx=x/(d||1);e.dirz=z/(d||1)}if(e.timer<=0){e.state='charge';e.timer=1.1;e.struck=false}}
     else{move(e,e.dirx,e.dirz,9,dt);if(!e.struck&&d<1.7){hurt(e.pos,3,.55,false,harm[e.type]);e.struck=true}if(e.timer<=0){e.state='idle';e.timer=1.8}}
    }else if(e.type==='regador'){
-    if(d<4.5)move(e,-x,-z,k.speed,dt);else if(d>7.5)move(e,x,z,k.speed,dt)
+    if(d<4.5)move(e,-x,-z,k.speed,dt);else if(d>7.5)approach();else if(side)move(e,-z*side,x*side,k.speed,dt)
     if(e.state!=='aim'&&e.timer<=0){e.state='aim';e.timer=.7}
-    else if(e.state==='aim'&&e.timer<=0){shots.push({x:e.pos.x,z:e.pos.z,vx:x/d*7,vz:z/d*7,life:1.6});e.state='idle';e.timer=2.4}
+    else if(e.state==='aim'&&e.timer<=0){shots.push({x:e.pos.x,z:e.pos.z,vx:x/(d||1)*7,vz:z/(d||1)*7,life:1.6});e.state='idle';e.timer=2.4}
    }else if(e.type==='ima'){
     // Puxa o viajante e dá choque de perto.
-    if(e.state==='idle'){if(d>3.4)move(e,x,z,k.speed,dt);else move(e,-z,x,k.speed*.6,dt);if(e.timer<=0&&d<7){e.state='pull';e.timer=1.9}}
+    if(e.state==='idle'){if(d>3.4)approach();else move(e,-z,x,k.speed*.6,dt);if(e.timer<=0&&d<7){e.state='pull';e.timer=1.9}}
     else if(e.state==='pull'){
      if(d>1){p.x-=x/d*3.4*dt;p.z-=z/d*3.4*dt;collide(p)}
      if(d<1.45){hurt(e.pos,2.2,.35,false,harm[e.type]);e.state='idle';e.timer=2.6}else if(e.timer<=0){e.state='idle';e.timer=2.2}
     }
    }else if(e.type==='empilhadeira'){
-    if(e.state==='idle'){move(e,x,z,k.speed,dt);if(d<9&&e.timer<=0){e.state='aim';e.timer=.8}}
+    if(e.state==='idle'){approach();if(d<9&&e.timer<=0){e.state='aim';e.timer=.8}}
     else if(e.state==='aim'){if(e.timer>.25){e.dirx=x/(d||1);e.dirz=z/(d||1)}if(e.timer<=0){e.state='charge';e.timer=.85;e.struck=false}}
     else if(e.state==='charge'){move(e,e.dirx,e.dirz,10.5,dt);if(!e.struck&&d<1.7){hurt(e.pos,2.8,.5,false,harm[e.type]);e.struck=true}if(e.timer<=0){e.state='stuck';e.timer=1.3}}
     else if(e.timer<=0){e.state='idle';e.timer=1.2}
    }else if(e.type==='guindaste'){
-    if(e.state==='idle'){if(d>4.5)move(e,x,z,k.speed,dt);if(d<8&&e.timer<=0){e.state='aim';e.timer=1.15;e.dirx=x/(d||1);e.dirz=z/(d||1);e.far=max(1.6,min(6.5,d))}}
+    if(e.state==='idle'){if(d>4.5)approach();if(d<8&&e.timer<=0){e.state='aim';e.timer=1.15;e.dirx=x/(d||1);e.dirz=z/(d||1);e.far=max(1.6,min(6.5,d))}}
     else if(e.state==='aim'){if(e.timer<=0){e.state='slam';e.timer=.9;if(hypot(p.x-e.pos.x-e.dirx*e.far,p.z-e.pos.z-e.dirz*e.far)<1.75)hurt({x:e.pos.x+e.dirx*e.far*.9,z:e.pos.z+e.dirz*e.far*.9},2.4,.6,false,harm[e.type]);e.thud=t}}
     else if(e.timer<=0){e.state='idle';e.timer=1.5}
    }else{
-    if(e.state==='idle'){move(e,x,z,k.speed*(e.wet>0?.45:1),dt);if(d<3.2&&e.timer<=0){e.state='aim';e.timer=1}}
+    if(e.state==='idle'){approach(k.speed*(e.wet>0?.45:1));if(d<3.2&&e.timer<=0){e.state='aim';e.timer=1}}
     else if(e.timer<=0){if(d<3.5)hurt(e.pos,3.2,.6,false,harm[e.type]);e.state='idle';e.timer=1.6}
    }
    const set=e.state==='charge'||e.state==='stuck'||e.state==='slam'||e.type==='guindaste'&&e.state==='aim'

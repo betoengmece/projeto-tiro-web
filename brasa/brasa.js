@@ -5,7 +5,7 @@ import {LIFE,water as waterJet,frost,flake,stain,cluster,blaze,smoke,slick,pull}
 import {MODULES,modules,lights,assemble,scatter,pieces,docking,arc,FIT} from './encaixes.js?v=prologo'
 import {workshop} from './workshop.js?v=prologo'
 import {bake,glow,setText,quality} from './perf.js?v=estacao'
-import {enemies,worth} from './inimigos.js?v=prologo'
+import {enemies,worth} from './inimigos.js?v=rede10'
 import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal,drawRack} from './estacao.js?v=prologo'
 import {inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,STATION_WEST,yard} from './patio.js?v=prologo'
 import {people,props,GOODS} from './gente.js?v=prologo'
@@ -16,7 +16,7 @@ import {watchers} from './vigias.js?v=prologo'
 import {inHome,H_START,LAMP,POWER,HRADIO,LEVER,H_GATE,CHECK,home,homeLayout,night,hideSpots,swap} from './casa.js?v=prologo'
 import {homeProps} from './casa3d.js?v=prologo'
 import {opening,card} from './abertura.js?v=prologo'
-import {war,inTown,T_ENTRY,T_EXIT,FAROL,WALL,BELL,TURRETS,TOWN_SIGN,ORDERS} from './guerra.js?v=vila'
+import {war,inTown,T_ENTRY,T_EXIT,FAROL,WALL,BELL,TURRETS,TOWN_SIGN,ORDERS} from './guerra.js?v=rede10'
 import {album,battlefield,townProps,townLayout} from './vila.js?v=vila'
 import * as T from './three.module.min.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
@@ -800,7 +800,7 @@ function buildVillage(){
  v.turrets=TURRETS.map(o=>find(o.x,o.z,'torreta'));v.gate=find(WALL.x,0,'portao');v.lamp=find(FAROL.x,FAROL.z,'farol');redraw=true
 }
 function townTick(dt){
- const v=village,w=v.war,h=v.hero;h.x=p.x;h.z=p.z;h.down=fallen>0
+ const v=village,w=v.war,h=v.hero;h.x=p.x;h.z=p.z;h.hp=gear.hp;h.down=fallen>0
  v.pics.work(gl?7:1)
  const before=w.phase,wins=w.wins;w.update(dt,h)
  if(before!==w.phase){
@@ -963,7 +963,7 @@ function sparks(dt){
  if(burst.length)burst=burst.filter(s=>s.life>0)
 }
 function stationTick(dt){
- if(inTown(p.x))townTick(dt);else foes.update(dt,t,p,hurt)
+ if(inTown(p.x))townTick(dt);else foes.update(dt,t,p,hurt,gear.hp)
  if(power>.1){
   let {tip,axis}=nozzle()
   const jetStats=flame(power,shop.data.boost,energy(gear))

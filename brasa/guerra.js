@@ -1,3 +1,4 @@
+import {plan,RETREAT,LEFT,RIGHT} from './tatica.js'
 // Guerra da Vila do Farol: regras puras, sem desenho. Roda também em node (ver README).
 // Jogadores simulados, IAs aliadas, torretas e invasores. O jogador de verdade entra como `hero`.
 const {hypot,min,max,abs,random,atan2,sin,cos,PI}=Math
@@ -179,6 +180,15 @@ export function war({say=()=>{},chat=()=>{},fx=()=>{}}={}){
   if(!t){if(out){t={x:WALL.x-.4,z:max(-2.4,min(2.4,f.z))};kind='portao'}else{t=FAROL;kind='farol'}}
   const reach=(k.shot&&kind==='gente'?k.shot:1)+k.r+(kind==='farol'?1.9:kind==='torre'?2.2:.5)
   f.dir=atan2(t.x-f.x,t.z-f.z)
+  if(kind==='gente'){
+   const action=plan(f,s.foes,t,s.t,(t.hp??100)/(t.max??100),f.cool<=0)
+   const x=t.x-f.x,z=t.z-f.z
+   if(action===RETREAT)return step(f,f.x-x,f.z-z,pace,dt)
+   if(far(t,f)>reach&&(action===LEFT||action===RIGHT)){
+    const side=action===LEFT?.75:-.75
+    return step(f,t.x-z*side,t.z+x*side,pace,dt)
+   }
+  }
   if(far(t,f)>reach)return step(f,t.x,t.z,pace,dt)
   if(f.cool>0)return
   f.cool=k.every;f.swing=.3

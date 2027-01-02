@@ -10,7 +10,7 @@ Este guia separa o que já dá para jogar, as decisões de história e as propos
 
 | Estado | Conteúdo |
 | --- | --- |
-| Jogável | Abertura animada e prólogo 03:07 na Oficina da Represa. Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. Missão O fio emendado. Estação de bombeamento com bomba de água, unidade de frio, travessia no gelo, quatro tipos de monstro e registro de emergência. Pátio de carga com Jade e Seu Tonho, loja, óleo inflamável, três monstros novos e o rádio das 3h07. Vida, defesa e sucata. |
+| Jogável | Abertura animada e prólogo 03:07 na Oficina da Represa. Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. Missão O fio emendado. Estação de bombeamento com bomba de água, unidade de frio, travessia no gelo, quatro tipos de monstro e registro de emergência. Pátio de carga com Jade e Seu Tonho, loja, óleo inflamável, três monstros novos e o rádio das 3h07. Vida, defesa e sucata. Máquinas com decisões em grupo na Estação, no Pátio e nos confrontos com personagens na Vila. |
 | Direção definida | Viagem para oeste, mapa vagamente inspirado nos EUA, peças com funções complementares, substituições corporais irreversíveis e uma missão no Vale do Silício. |
 | Em discussão | Regiões intermediárias, personagens secundários, custo das cirurgias, possibilidade de trocar um implante por outro, desfecho e modo online. |
 
@@ -219,3 +219,13 @@ O equilíbrio fica em `TUNE`, `MOBS`, `ROLES` e `WAVES`. `guerra.js` roda em nod
 **Para virar NPCs:** os jogadores estão em `ROSTER` (nome, papel, nível) e a aparência em `LOOK`, no `vila.js`. Basta trocar nomes e falas.
 
 **A definir:** se a derrota deve durar entre visitas e afetar outras regiões. Hoje a batalha recomeça ao recarregar.
+
+## Tática das máquinas
+
+A rede compartilhada escolhe avançar, contornar pela esquerda ou direita e recuar. Cada máquina em contato decide até cinco vezes por segundo. A vida do alvo, o dano recente, a distância, o estado da arma, a água, o alcance e os aliados nos dois lados influenciam a decisão. O alvo com até 20% de vida ganha prioridade quando o ataque está pronto. Uma máquina ferida pode ceder espaço por 0,65 s. As outras próximas cobrem a retirada e a primeira volta à ofensiva por pelo menos 2 s. A mira e os ataques em andamento mantêm seus avisos e tempos originais.
+
+A Sucatinha do tutorial e os vigias furtivos continuam com a lógica original. Na Vila, a missão de derrubar estruturas e a prioridade dos escudos continuam valendo. A rede orienta a movimentação no combate contra personagens.
+
+- Execute `node teste-tatica.mjs` nesta pasta com Node 24 para verificar as decisões, a Estação, o cerco e os fios.
+- Para refazer os pesos, use `python treinar.py` com NumPy e scikit-learn. O treino por imitação usa 40 mil situações sintéticas e reserva 5 mil para validação. As preferências estão no script. A concordância com o professor mede imitação, não a taxa de vitória.
+- A arquitetura 10 → 96 → 60 → 48 → 4 soma 10 mil parâmetros com vieses. O jogo decodifica os pesos de 16 bits uma vez em memória e usa os mesmos buffers para todos. Nenhum treino ocorre no celular.
