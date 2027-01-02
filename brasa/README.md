@@ -51,7 +51,7 @@ Chega-se pela placa no extremo oeste da rota 07, depois de examinar o fio novo p
 Escolhas feitas nesta versão, abertas a mudança:
 
 - Não há barra de vida. Um golpe empurra o viajante e interrompe a ação por um instante.
-- A bomba ocupa o braço esquerdo e o frio ocupa o corpo. No inventário, tocar no espaço alterna entre a peça comum, o módulo e vazio.
+- No inventário, tocar no espaço alterna entre a peça comum, os módulos baixados e vazio. Ao fechar, a troca aparece no corpo.
 - Bomba e frio não gastam fios, só têm tempo de recarga. Teclas Q e X, ou os botões na tela.
 - As travessias de gelo ficam salvas. A água sem congelar não.
 - Os monstros voltam a cada visita, menos a Comporta.
@@ -104,6 +104,7 @@ Na raiz do repositório, execute `python3 -m http.server 8000` e abra [o jogo lo
 | [perf.js](perf.js) | Otimizações de renderização. |
 | [estacao.js](estacao.js) | Posições da missão e da estação, canal, placas e terminal. |
 | [inimigos.js](inimigos.js) | Modelos e comportamento dos monstros da estação. |
+| [encaixes.js](encaixes.js) | Modelos dos módulos do corpo e animação que os conecta. |
 | [efeitos.js](efeitos.js) | Jatos de água e frio, poças, geada e cristais. |
 
 Faça uma mudança pequena por vez, limitada a esta pasta. Na proposta de alteração, descreva o que o jogador faz, qual pista ou habilidade recebe e como você testou. Marque ideias de roteiro como propostas até serem decididas. Atualize a tabela de estado quando algo se tornar jogável.
@@ -115,3 +116,19 @@ Antes de enviar, confira a tela de celular, os controles de teclado, uma partida
 - Habilidades novas não são itens no chão: o chip do braço conecta a um terminal eletrônico, baixa o firmware e grava o módulo no corpo. Manter essa regra nas próximas habilidades (ideia a confirmar para o resto da história).
 - Fechar o terminal antes de 100% não instala nada.
 - Água e frio usam `efeitos.js`: jato em camadas, com o mesmo nível de acabamento do fogo, poça ou geada no chão e cristais nos congelados.
+
+#### Encaixe das peças (prévia)
+
+O terminal da estação entrega hoje todos os módulos, para avaliar como cada um se conecta. Distribuir as peças pelas próximas etapas é uma decisão em aberto.
+
+| Módulo | Espaço | Estado |
+| --- | --- | --- |
+| Clarão | Cabeça | Só visual |
+| Frio / Blindagem | Corpo | Frio funciona. Blindagem só visual |
+| Bomba / Bobina | Braço esquerdo | Bomba funciona. Bobina só visual |
+| Pistão | Coxas | Só visual |
+| Óleo | Botas | Só visual |
+
+- Cada módulo é uma entrada em `MODULES` e um modelo em `modules()`. Os pedaços criados com `piece(dx,dy,dz,…)` chegam daquela direção e se fecham na junta.
+- `gear.alt[espaço]` guarda o que está em uso: `false` é a peça comum, `true` o primeiro módulo e `2` o segundo.
+- Durante o encaixe os monstros param. Um toque pula a animação.

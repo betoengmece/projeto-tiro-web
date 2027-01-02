@@ -19,9 +19,10 @@ export function workshop(reset){
  const g=initGear(arm)
  const icons=['M5 26V14Q5 4 18 4T31 14V26L24 32H12ZM5 15L18 18L31 15M11 19V24L16 26M25 19V24L20 26','M12 5H24L29 12L25 23H11L7 12ZM10 23V30H26V23M14 30V34H22V30M14 9V18H22V9Z','M3 9L12 4L18 10L24 4L33 9L29 17L26 16V29L18 33L10 29V16L7 17ZM10 16L18 21L26 16M18 21V30','M10 4H26L24 17L29 13L31 18L24 31H12L6 20ZM9 14H24M12 24H24M15 17V22M20 17V22','M6 5H30L32 30L21 32L18 16L15 32L4 30ZM6 10H30M5 22L15 25M31 22L21 25','M6 5H16V30H2V25L7 20ZM30 5H20V30H34V25L29 20ZM6 12H16M20 12H30M3 26H16M20 26H33']
  let mode='gear',kind=0
- const extras={2:['Frio','cold'],3:['Bomba','pump']}
- const nameOf=i=>g.alt[i]?extras[i][0]:parts[i]
- const owns=i=>extras[i]&&g.story[extras[i][1]]
+ // Módulos de cada espaço. Em gear.alt, true é o primeiro e 2 é o segundo.
+ const extras={0:[['Clarão','flash',true]],2:[['Frio','cold',true],['Blindagem','armor',2]],3:[['Bomba','pump',true],['Bobina','coil',2]],4:[['Pistão','piston',true]],5:[['Óleo','oil',true]]}
+ const nameOf=i=>g.alt[i]?extras[i].find(e=>e[2]===g.alt[i])[0]:parts[i]
+ const owned=i=>(extras[i]||[]).filter(e=>g.story[e[1]]).map(e=>e[2]),owns=i=>owned(i).length
  function garage(){
   $('loadout').hidden=mode!=='gear';$('weapon').hidden=mode==='gear'
   $('maintenance').hidden=mode!=='wires';$('chipPane').hidden=mode!=='chip'
@@ -40,9 +41,9 @@ export function workshop(reset){
   if(i===1)return show('wires')
   if(!g.found[i]&&!owns(i)){$('gearNote').textContent='Procure '+parts[i].toLowerCase()+' nas máquinas marcadas com ◆.';return}
   // Alterna entre guardado, peça comum e módulo da estação.
-  const list=[null,...(g.found[i]?[false]:[]),...(owns(i)?[true]:[])]
-  const next=list[(list.indexOf(g.equipped[i]?!!g.alt[i]:null)+1)%list.length]
-  g.equipped[i]=next!==null;g.alt[i]=next===true;save();garage()
+  const list=[null,...(g.found[i]?[false]:[]),...owned(i)]
+  const next=list[(list.indexOf(g.equipped[i]?g.alt[i]||false:null)+1)%list.length]
+  g.equipped[i]=next!==null;g.alt[i]=next||false;save();garage()
   $('gearNote').textContent=next===null?'Espaço livre':nameOf(i)+' · equipado'
  }
  $('backGear').onclick=()=>show()

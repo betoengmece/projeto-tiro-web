@@ -1,6 +1,6 @@
 // Monstros da estação: modelos, comportamento e reação à água, ao gelo e ao fogo.
 import * as T from './three.module.min.js'
-import {collide} from './world.js?v=fx'
+import {collide} from './world.js?v=peca'
 const {sin,cos,hypot,atan2,max,min,abs}=Math
 export const kinds={
  aranha:{name:'Tecelã',hp:45,r:.55,speed:3.3,sight:9,bar:'#ff7752',tall:1.3},
@@ -11,7 +11,7 @@ export const kinds={
 const spawns=[['aranha',-184,3],['aranha',-186,-7],['regador',-183,-17],['rolo',-190,13],['aranha',-209,-6],['aranha',-211,4],['regador',-214,-14],['guarda',-222,0]]
 
 // Caixa de cantos arredondados e cabos: o que separa uma máquina de uma pilha de blocos.
-const soft=new T.BoxGeometry(2,2,2,6,6,6)
+export const soft=new T.BoxGeometry(2,2,2,6,6,6)
 {
  const q=soft.attributes.position,n=soft.attributes.normal,r=.3,v=new T.Vector3(),c=new T.Vector3()
  for(let i=0;i<q.count;i++){

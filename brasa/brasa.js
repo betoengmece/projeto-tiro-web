@@ -1,10 +1,11 @@
 import {energy,loot,nextRepair,pulse,replace} from './gear.js?v=estacao'
-import {prepare,landscape,collide,mapView,bounds,terrain} from './world.js?v=fx'
+import {prepare,landscape,collide,mapView,bounds,terrain} from './world.js?v=peca'
 import {flame} from './fire.js?v=piloto'
 import {LIFE,water as waterJet,frost,flake,stain,cluster} from './efeitos.js?v=fx'
-import {workshop} from './workshop.js?v=estacao'
+import {MODULES,modules,lights,assemble,scatter,pieces,docking,arc,FIT} from './encaixes.js?v=peca'
+import {workshop} from './workshop.js?v=peca'
 import {bake,glow,setText,quality} from './perf.js?v=estacao'
-import {enemies} from './inimigos.js?v=fx'
+import {enemies} from './inimigos.js?v=peca'
 import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal,drawRack} from './estacao.js?v=fx'
 import * as T from './three.module.min.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
@@ -255,15 +256,19 @@ for(const {hip,knee} of feet){
  band(shoe,paint,-.09,.218,.052)
 }
 // Módulos da estação, presos às mesmas juntas das peças que substituem.
-const pumpModel=group(hands[1].elbow),coldModel=group(chest)
-band(pumpModel,0x2c7f9b,-.13,.25,.17);band(pumpModel,edge,-.29,.265,.035);ell(pumpModel,0x9fe3f2,0,-.08,-.22,.14,.19,.14);block(pumpModel,steel,.04,-.36,.12,.07,.07,.2)
-block(coldModel,0xd8e4e2,0,.16,-.64,.27,.33,.16);for(let i of [-1,1])ell(coldModel,0x66d9ff,i*.14,.16,-.82,.09,.24,.07);block(coldModel,steel,0,.51,-.64,.2,.04,.1)
+for(const [color,emissive,emissiveIntensity] of lights)materials[color]=new T.MeshStandardMaterial({color,emissive,emissiveIntensity,roughness:.45})
+const rigs=modules({ell,block,group},{face,chest,hands,feet}),pumpModel=rigs.pump[0],coldModel=rigs.cold[0]
 const foes=enemies({ell,block,band,group},scene)
 const story=gear.story,water=$('water'),ice=$('ice')
 canal.bridges.push(...story.bridges)
 let stun=0,wetAim=0,iceAim=0,lookWest=0,casts=[],marks=[],install=null
 const term=$('term'),termBar=$('termBar'),termLog=$('termLog'),termGo=$('termGo')
-const has=slot=>gear.equipped[slot]&&gear.alt[slot]
+const has=slot=>gear.equipped[slot]&&gear.alt[slot]===true
+// O que o corpo mostra agora. Quando difere do inventário, o encaixe é animado.
+const wearing=i=>i===1||!gear.equipped[i]?null:gear.alt[i]||false
+const rootsOf=(slot,alt)=>alt===null?[]:alt===false?armor.filter(a=>a.slot===slot).map(a=>a.o):rigs[MODULES.find(m=>m.slot===slot&&m.alt===alt).key]
+const names=['Visor','','Peitoral','Manopla','Grevas','Botas'],worn=[0,1,2,3,4,5].map(wearing)
+let fits=[],fit=null,fitView=0,fitZoom=1.9
 const charge=$('charge'),bars=$('bars').children,extract=$('extract'),notice=$('notice')
 let repair=null,shot=0,near=null,expiry=0,markers=[]
 function say(message,seconds=2.25){
@@ -295,7 +300,7 @@ function service(dt){
  }
 }
 function salvage(){
- if(!playable()||shop.open||!mapShade.hidden||!term.hidden||!near)return
+ if(!playable()||shop.open||!mapShade.hidden||!term.hidden||fit||!near)return
  if(near.act){near.act();near=null;extract.hidden=true;return}
  const msg=loot(gear,near.wreck)
  if(!msg)return
@@ -344,36 +349,114 @@ function storyTick(){
 }
 // ---------------------------------------------------------------- terminal de módulos
 // Os módulos são firmware: o chip conecta, baixa e grava nas juntas do herói.
-const STEPS=[[0,'Chip reconhecido: braço Brasa'],[.12,'Baixando bomba.fw'],[.45,'Gravando no braço esquerdo'],[.55,'Baixando frio.fw'],[.88,'Gravando no núcleo do peito'],[1,'Instalação concluída']]
+const missing=()=>MODULES.filter(m=>!story[m.key])
 function termView(){
- const done=story.pump&&story.cold,u=done?1:install??0,shown=STEPS.filter(s=>u>=s[0]&&(u>0||s[0]===0))
- setText(termLog,shown.map((s,i)=>'> '+s[1]+(i<shown.length-1||u>=1?'  ✓':install===null?'':'…')).join('\n'))
- termBar.style.width=u*100+'%'
- setText($('termPct'),Math.floor(u*100)+'%')
- $('modPump').classList.toggle('ok',u>=.55);$('modCold').classList.toggle('ok',u>=1)
- setText(termGo,done?'Voltar à estação':install===null?'Baixar e instalar':'Instalando…')
- termGo.disabled=install!==null&&!done
+ const n=install?install.list.length:0,u=install?install.u:0
+ $('mods').innerHTML||=MODULES.map(m=>`<button data-mod="${m.key}"><b>${m.name}</b><span>${m.place}</span><em></em></button>`).join('')
+ for(const el of $('mods').children){
+  const m=MODULES.find(m=>m.key===el.dataset.mod),i=install?install.list.indexOf(m):-1,on=gear.equipped[m.slot]&&gear.alt[m.slot]===m.alt
+  el.className=i>=0&&u*n<i+1?(u*n>=i?'busy':''):story[m.key]||i>=0?'ok':''
+  setText(el.lastChild,i>=0&&u*n<i+1?(u*n>=i?'baixando…':'na fila'):on&&story[m.key]?'conectado':story[m.key]||i>=0?'conectar':'baixar')
+ }
+ const now=install&&install.list[min(n-1,Math.floor(u*n))]
+ setText(termLog,now?'> '+now.file+'  →  '+now.place+'\n> '+now.what:'> Chip reconhecido: braço Brasa\n> Toque em uma peça ou conecte todas')
+ termBar.style.width=u*100+'%';setText($('termPct'),Math.floor(u*100)+'%')
+ setText(termGo,install?'Baixando…':missing().length?'Baixar e conectar todas':'Ver todas conectando')
+ termGo.disabled=!!install
 }
 function openTerm(){finishShot();clearInput();power=0;install=null;term.hidden=false;termView()}
-function closeTerm(){
- term.hidden=true;install=null
- if(story.pump&&story.cold)say('Água: Q ou botão azul. Frio: X ou botão branco. Molhe e depois congele.',6)
+function closeTerm(){term.hidden=true;install=null}
+function connect(list){
+ const fresh=list.filter(m=>!story[m.key])
+ if(fresh.length){install={list:fresh,all:list,u:0};termView()}else plug(list)
+}
+function plug(list){
+ for(const m of list){story[m.key]=true;gear.equipped[m.slot]=true;gear.alt[m.slot]=m.alt;fits.push({slot:m.slot,to:m.alt,cable:true})}
+ shop.save();closeTerm()
 }
 function termTick(dt){
- if(install===null||story.pump&&story.cold)return
- install=min(1,install+dt/4.2)
- if(install>=1){
-  story.pump=story.cold=true
-  for(const slot of [3,2]){gear.equipped[slot]=true;gear.alt[slot]=true}
-  shop.save()
- }
- termView()
+ if(!install)return
+ install.u=min(1,install.u+dt/(.5+install.list.length*.45))
+ if(install.u>=1)plug(install.all);else termView()
 }
-termGo.onclick=()=>{
- if(story.pump&&story.cold)return closeTerm()
- if(install===null){install=0;termView()}
-}
+termGo.onclick=()=>{if(!install)connect(MODULES)}
+$('mods').onclick=e=>{const k=e.target.closest('button')?.dataset.mod;if(k&&!install)connect([MODULES.find(m=>m.key===k)])}
 $('termX').onclick=closeTerm
+// ---------------------------------------------------------------- encaixe das peças
+function fitInfo(f){
+ const m=MODULES.find(m=>m.slot===f.slot&&m.alt===f.to)
+ return m||{name:names[f.slot],place:['Cabeça','','Corpo','Braço esquerdo','Coxas','Botas'][f.slot],color:'#9fe8ff',turn:f.slot===3?-.75:.3,live:true}
+}
+function endFit(){
+ assemble(rootsOf(fit.slot,fit.to),fit.slot,-1);assemble(rootsOf(fit.slot,fit.from),fit.slot,-1)
+ worn[fit.slot]=fit.to;fit=null
+}
+function skipFits(){
+ if(fit)endFit()
+ fits=[];for(let i=0;i<6;i++)worn[i]=wearing(i)
+}
+function fitTick(dt){
+ if(!playable()){if(fit||fits.length)skipFits();return}
+ if(fit&&(fit.age+=dt)>=FIT.time){
+  const end=fit.last&&fit.cable;endFit()
+  if(end&&story.pump&&story.cold)say('Água: Q ou botão azul. Frio: X ou botão branco. Troque peças no Inventário.',6)
+ }
+ if(!fit&&!fits.length&&!shop.open&&term.hidden)for(let i=0;i<6;i++){
+  const to=wearing(i)
+  if(to===worn[i])continue
+  if(to===null)worn[i]=null;else fits.push({slot:i,to})
+ }
+ if(!fit&&fits.length){
+  fit=fits.shift();fit.age=0;fit.from=worn[fit.slot]===fit.to?null:worn[fit.slot]
+  finishShot();clearInput();power=vx=vz=0;notice.hidden=true;foes.shots.length=0
+  if(!fits.length)fit.last=true
+ }
+ document.body.classList.toggle('fitting',!!fit)
+}
+// Mostra ou esconde cada peça e posiciona os pedaços do encaixe em curso.
+function dress(){
+ for(const {o,slot} of armor)o.visible=worn[slot]===false
+ for(const m of MODULES)for(const o of rigs[m.key])o.visible=worn[m.slot]===m.alt
+ if(!fit)return
+ const off=rootsOf(fit.slot,fit.from),on=rootsOf(fit.slot,fit.to)
+ for(const o of off)o.visible=fit.age<.38
+ if(fit.age<.38)scatter(off,fit.slot,fit.age)
+ for(const o of on)o.visible=fit.age>.1
+ assemble(on,fit.slot,fit.age)
+}
+function fitLights(){
+ if(!fit)return
+ const on=rootsOf(fit.slot,fit.to),info=fitInfo(fit),bits=[]
+ let X=0,Y=0
+ for(const root of on){
+  const local=[[0,.55,.2],0,[0,.1,info.turn>2?-.7:.45],[.05,-.3,0],[0,-.15,.1],[0,-.2,.1]][fit.slot]
+  const [x,y]=screen(root.parent.localToWorld(scratch.set(...local)));X+=x/on.length;Y+=y/on.length
+ }
+ // Cada pedaço anda a partir da origem do módulo: o deslocamento na tela dá a guia.
+ for(const root of on)for(const g of pieces(root)){
+  const [hx,hy]=screen(root.parent.localToWorld(scratch.copy(g.userData.home||g.position))),[x,y]=screen(g.getWorldPosition(scratch))
+  if(Math.hypot(x-hx,y-hy)>S*.05)bits.push([X+x-hx,Y+y-hy])
+ }
+ let from=null
+ if(fit.cable){const [x,y]=screen(PUMP);from=[x+S*.55,y-S*2.37]}
+ docking(c,S,t,fit.age,[X,Y],from,bits,info.color)
+ const a=min(1,fit.age*4,(FIT.time-fit.age)*5),y=H*.77
+ c.save();c.globalAlpha=max(0,a);c.textAlign='center'
+ c.fillStyle='#08161dea';c.strokeStyle=info.color;c.lineWidth=1.5;c.beginPath();c.roundRect(W/2-125,y-36,250,72,12);c.fill();c.stroke()
+ c.fillStyle=info.color;c.font='bold 12px monospace';c.fillText(info.place.toUpperCase(),W/2,y-15)
+ c.fillStyle='#fff';c.font='800 20px system-ui';c.fillText(info.name,W/2,y+8)
+ c.fillStyle='#b9cdd4';c.font='600 12px system-ui';c.fillText(fit.age<FIT.lock?'Conectando…':info.live?'Conectado':'Conectado · só visual por enquanto',W/2,y+26)
+ c.restore()
+}
+// Brilhos discretos dos módulos ligados.
+function idleLights(){
+ if(!gl||fit&&fit.age<FIT.lock&&(fit.slot===0||fit.slot===3))return
+ if(worn[0]===true&&cos(heading)>.1){const [x,y]=screen(face.localToWorld(scratch.set(0,1,.6)));glow(c,x,y,S*.34,S*.34,'#fff0a066')}
+ if((fit?fit.slot===3?fit.to:worn[3]:worn[3])===2&&cos(heading-.75)>-.2){
+  const e=hands[1].elbow,q=a=>screen(e.localToWorld(scratch.set(.05+sin(a)*.15,-.84,cos(a)*.15))),o=screen(e.localToWorld(scratch.set(.05,-.69,0)))
+  glow(c,...o,S*.3,S*.3,'#a66bff66');if(sin(t*9)+sin(t*23)>-.3)arc(c,o,q([.5,2.6,4.7][(t*7|0)%3]),S,t,1)
+ }
+}
 // ---------------------------------------------------------------- bomba e frio
 function aimTool(){
  const e=foes.nearest(p,6.5)
@@ -382,7 +465,7 @@ function aimTool(){
  return dir
 }
 function useTool(kind){
- if(!playable()||shop.open||!mapShade.hidden||!term.hidden||stun>0)return
+ if(!playable()||shop.open||!mapShade.hidden||!term.hidden||fit||stun>0)return
  const wet=kind==='water'
  if(!has(wet?3:2)||t<(wet?wetAim:iceAim))return
  const a=aimTool();heading=fireAngle=dir=a
@@ -475,7 +558,7 @@ if(gl)bake(scene)
 let hp=100,respawn=0,hit=0,born=0,auto=false,burst=[],timer=0
 function resetBot(){
  finishShot();repair=near=null;charge.hidden=notice.hidden=extract.hidden=water.hidden=ice.hidden=true
- foes.hide();stun=wetAim=iceAim=lookWest=0;casts=[];marks=[];install=null;term.hidden=true
+ foes.hide();stun=wetAim=iceAim=lookWest=0;casts=[];marks=[];skipFits();closeTerm()
  bot.visible=drop.visible=false;hp=100;respawn=hit=born=timer=0;auto=false;burst=[];pack.hidden=true;shop.close()
 }
 function inventory(){
@@ -488,6 +571,7 @@ function spawn(){
 }
 function tick(dt){
  if(!playable())return
+ if(fit){setText(hint,'Toque para pular');sparks(dt);return}
  storyTick()
  salvageHUD()
  if(inStation(p.x)){sparks(dt);stationTick(dt);return}
@@ -658,6 +742,7 @@ function point(e){
  }
 }
 window.onpointerdown=e=>{
+ if(fit&&!e.target.closest('#reset')){skipFits();return}
  if(!mapShade.hidden||shop.open||e.target.closest('#atlas,#mapShade,#reset,#equip,#pack,#extract,#water,#ice,#modal,#term'))return
  if(start<0){take();return}
  if(!playable())return
@@ -686,12 +771,11 @@ function update(dt){
  }
  if(locked&&attached)setText(hint,'Brasa  ·  Encaixe externo  ·  1×')
  let key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b)),mx=dx+key('D','Right')-key('A','Left'),mz=dz+key('S','Down')-key('W','Up'),len=max(1,Math.hypot(mx,mz))
- for(const {o,slot} of armor)o.visible=gear.equipped[slot]&&!gear.alt[slot]
- pumpModel.visible=has(3);coldModel.visible=has(2)
+ fitTick(dt);dress()
  stun=max(0,stun-dt)
- if(stun>0)mx=mz=0
+ if(stun>0||fit)mx=mz=0
  if(playable())service(dt)
- let firing=locked?age>1.97&&age<3.62:playable()&&held&&!repair&&!stun
+ let firing=locked?age>1.97&&age<3.62:playable()&&held&&!repair&&!stun&&!fit
  let u=1-Math.exp(-dt*16)
  vx+=((playable()?mx/len:0)-vx)*u;vz+=((playable()?mz/len:0)-vz)*u
  let v=Math.hypot(vx,vz)
@@ -713,6 +797,8 @@ function update(dt){
  let desired=locked?.7+pose*.78:held?fireAngle:v>.08?dir:attached?.56:.62
  const cast=casts.findLast(o=>t-o.born<.55)
  if(cast&&!firing)desired=cast.a
+ if(fit)desired=fitInfo(fit).turn+.22*sin(fit.age*2)
+ fitView=clamp(fitView+dt*(fit?3:-3))
  let oldHeading=heading
  animateDuo(p,dt)
  heading=oldHeading+angleDiff(desired,oldHeading)*u
@@ -725,6 +811,15 @@ function update(dt){
  face.rotation.x+=.26*k-.24*pose
  }
  if(casts.some(o=>o.kind==='water'&&t-o.born<.55)){hands[1].shoulder.rotation.set(-1.45,0,.12);hands[1].elbow.rotation.x=-.08}
+ if(fit){
+  face.rotation.x=-.35
+  if(fit.slot===3){const k=ease(fit.age*3);hands[1].shoulder.rotation.set(-.62*k,0,.5*k);hands[1].elbow.rotation.x=-.35*k}
+  if(fit.slot>3){
+   // Levanta a perna esquerda e abre o Brasa para a peça aparecer.
+   const k=ease(fit.age*3);hands[0].shoulder.rotation.set(.35*k,0,-.75*k);hands[1].shoulder.rotation.set(-.2*k,0,1.75*k)
+   feet[1].hip.rotation.set(-1.02*k,0,.3*k);feet[1].knee.rotation.x=(fit.slot===4?.75:.35)*k;feet[0].hip.rotation.set(.08*k,0,-.12*k)
+  }
+ }
  let tx=p.x+(p.x<edges.x0+1.6?1.38:-1.38),tz=p.z+.7
  if(playable()&&v>.1){tx=p.x-1.64*vx-.58;tz=p.z-1.64*vz+.42}
  let a=tx-q.x,b=tz-q.z,l=Math.hypot(a,b)
@@ -742,6 +837,8 @@ function update(dt){
  relic.scale.setScalar(1.34-.34*lift)
  }
  zoom=1+show*((W/H<.8?.38:.54)-.29*ease((age-1.55)/.52))
+ if(fit)fitZoom+=((fit.slot>3?2.9:1.9)-fitZoom)*d
+ zoom*=1+fitZoom*ease(fitView)
  focusX=show*(p.x+.26+1.85*pose);focusZ=show*.4
 }
 function ground(){
@@ -853,7 +950,7 @@ function overlay(){
  for(let j=0;j<27;j++){let d=j*3.882,s=S*(.52+.53*sin(j*7));c.strokeStyle='#fffac5';c.lineWidth=2;c.beginPath();c.moveTo(x+a*cos(d)*s,y+a*sin(d)*s);c.lineTo(x+cos(d)*(a+.17)*s,y+sin(d)*(a+.17)*s);c.stroke()}
  c.globalAlpha=1
  }
- jet();spray()
+ jet();spray();idleLights();fitLights()
 }
 document.addEventListener('visibilitychange',()=>{clearInput();detail.reset(true);last=performance.now()})
 let last=performance.now()

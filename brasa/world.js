@@ -114,7 +114,7 @@ for(let i=0;i<60;i++){
 }
 for(let i=0;i<230;i++){
  const x=AREA.x0+rand()*80,z=AREA.z0+rand()*60
- if(abs(x-CANAL.x)<4.4||keep.some(a=>hypot(a.x-x,a.z-z)<2))continue
+ if(abs(x-CANAL.x)<4.4||keep.some(a=>hypot(a.x-x,a.z-z)<(a===PUMP?4.2:2)))continue
  station(rand()<.62?4:7,x,z,.45+rand()*.8,false)
 }
 export const terrain={all,around,bend,region,refresh}
