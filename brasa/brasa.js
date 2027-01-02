@@ -641,7 +641,7 @@ function places(){
   const [rx,ry]=screen(PUMP);drawRack(p.z>PUMP.z?back:c,rx,ry,S,t,story.pump&&story.cold)
  }
  // Seta para o próximo objetivo quando ele está fora da tela.
- const g=goal()
+ const g=fit?null:goal()
  if(!g)return
  const [x,y]=screen(g)
  if(x>40&&x<W-40&&y>110&&y<H-150)return
