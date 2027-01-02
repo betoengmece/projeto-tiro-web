@@ -112,6 +112,8 @@ Na raiz do repositório, execute `python3 -m http.server 8000` e abra [o jogo lo
 | [abertura.js](abertura.js) | Seis quadros da abertura e o cartão de passagem. |
 | [casa.js](casa.js) e [casa3d.js](casa3d.js) | Oficina da Represa: posições, colisão, chão, noite e objetos. |
 | [vigias.js](vigias.js) | Máquinas do quintal: patrulha e visão. |
+| [guerra.js](guerra.js) | Regras da defesa da Vila do Farol, sem desenho. |
+| [vila.js](vila.js) | Personagens, objetos e desenho da vila. |
 | [rotina.js](rotina.js) e [nara.js](nara.js) | Rotina de Jade e Seu Tonho, acampamento e o modelo da Nara. |
 | [fonte/](fonte/) | Fonte Brasa em dois pesos e o script que a desenha. |
 | [efeitos.js](efeitos.js) | Jatos de água e frio, poças, geada e cristais. |
@@ -201,3 +203,19 @@ Uma partida nova começa pela abertura, passa pela noite na oficina e chega à e
 - Objetos da oficina usam o prefixo `h:` e os do acampamento `c:`. `swap()` lista as trocas de imagem de cada etapa. Se mudar o tamanho de um objeto em `casa3d.js`, atualize `SIZE` em `casa.js`.
 - Ao recarregar, o jogo volta ao último lugar visitado (`story.place`), já com o Brasa.
 - O viajante não tem gênero marcado nos textos.
+
+## Vila do Farol: simulação de defesa online (protótipo)
+
+Testa como seria o jogo com muitos jogadores. **Não há rede:** os oito jogadores são simulados e estão identificados como simulação. Chega-se pela placa no pátio, depois de conhecer a Jade.
+
+- **Guerra constante:** batedores rondam o tempo todo. A cada 100 segundos, ou ao tocar o sino, vêm três ondas.
+- **Coordenação:** cada onda pede uma ordem (portão, torretas ou gigante; teclas 1, 2 e 3). Com a certa, o grupo espera na muralha e combina água, gelo, fogo e raio. Sem ordem, cada um luta por si.
+- **Torretas e portão** quebram e podem ser consertados pelos mecânicos ou pelo viajante. Chegar perto de quem caiu ajuda a levantar.
+- **IAs aliadas:** Dona Porta, Gota e Ferrinho, máquinas que não foram corrompidas.
+- **Derrota:** o farol apaga, as IAs aliadas são corrompidas e três antenas inimigas surgem. Destruí-las devolve a vila.
+
+O equilíbrio fica em `TUNE`, `MOBS`, `ROLES` e `WAVES`. `guerra.js` roda em node, e simular dezenas de batalhas antes de mudar números é o jeito certo de conferir. Referência em 24 batalhas sem o viajante: ordem certa vence todas, ordem errada vence cerca de um quarto, sem ordem não vence nenhuma.
+
+**Para virar NPCs:** os jogadores estão em `ROSTER` (nome, papel, nível) e a aparência em `LOOK`, no `vila.js`. Basta trocar nomes e falas.
+
+**A definir:** se a derrota deve durar entre visitas e afetar outras regiões. Hoje a batalha recomeça ao recarregar.

@@ -53,7 +53,7 @@ function glowing(c){
  if(!m)glows.set(c,m=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.4}))
  return m
 }
-const builders={
+export const builders={
  aranha(g,k){
   const {ell,band,group,pad,cable,rivets,rust,eye}=k
   const body=group(g,0,.62,0),legs=[]

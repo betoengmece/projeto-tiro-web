@@ -16,6 +16,8 @@ import {watchers} from './vigias.js?v=prologo'
 import {inHome,H_START,LAMP,POWER,HRADIO,LEVER,H_GATE,CHECK,home,homeLayout,night,hideSpots,swap} from './casa.js?v=prologo'
 import {homeProps} from './casa3d.js?v=prologo'
 import {opening,card} from './abertura.js?v=prologo'
+import {war,inTown,T_ENTRY,T_EXIT,FAROL,WALL,BELL,TURRETS,TOWN_SIGN,ORDERS} from './guerra.js?v=vila'
+import {album,battlefield,townProps,townLayout} from './vila.js?v=vila'
 import * as T from './three.module.min.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
 const {sin,cos,PI,abs,min,max,sqrt,atan2}=Math,clamp=(x,a=0,b=1)=>max(a,min(x,b)),ease=a=>(a=clamp(a))*a*(3-2*a)
@@ -327,8 +329,11 @@ function travel(to){
  casts=[];marks=[];finishShot();clearInput();power=vx=vz=stun=0
  p.set(to.x,0,to.z);q.set(to.x+1.3,0,to.z+.7)
  bot.visible=drop.visible=false;burst=[];born=0;respawn=t+2.5
- pools=[];story.place=inYard(p.x)?'patio':inStation(p.x)?'estacao':'';shop.save();for(const n of folk)n.root.visible=inYard(p.x);for(const k in life.props)life.props[k].visible=inYard(p.x)
- if(inYard(p.x)){
+ pools=[];story.place=inTown(p.x)?'vila':inYard(p.x)?'patio':inStation(p.x)?'estacao':'';shop.save();for(const n of folk)n.root.visible=inYard(p.x);for(const k in life.props)life.props[k].visible=inYard(p.x)
+ if(inTown(p.x)){
+  foes.hide();if(!village)buildVillage();story.town=true;shop.save();clearInput()
+  say('Vila do Farol. Viajantes e máquinas amigas defendem este lugar.',5)
+ }else if(inYard(p.x)){
   foes.reset(story,p.x);story.yard=true;shop.save()
   say(story.met?'Pátio de carga':'Tem fumaça de fogueira. Alguém mora aqui.',4)
  }else if(inStation(p.x)){
@@ -337,8 +342,10 @@ function travel(to){
  }else foes.hide()
 }
 function points(){
+ if(inTown(p.x))return townPoints()
  if(inYard(p.x)){
   const out=folk.map(n=>({...n.at,near:3,label:(n.id==='tonho'?'Negociar com ':'Conversar com ')+n.name,act:()=>openTalk(n)}))
+  if(story.met)out.push({...TOWN_SIGN,label:'Seguir para a Vila do Farol',act:()=>travel(T_ENTRY)})
   out.push({...Y_RETURN,label:'Voltar à estação',act:()=>travel(STATION_WEST)},{...Y_WEST,label:'Ver a placa',act:()=>say(story.told?'Clínica de fronteira · próxima etapa, ainda em construção.':'Portão para a fronteira. Trancado por enquanto.',3)})
   out.push({...RADIO,near:3,label:'Ouvir a gravação',act(){
    if(!story.crane)return say('O Guindaste não deixa ninguém chegar perto do rádio.',3)
@@ -365,6 +372,7 @@ function points(){
   {...WEST_SIGN,label:story.log?'Seguir para o pátio':'Ver a placa',act:()=>story.log?travel(Y_ENTRY):say('Pátio de carga. Primeiro, o registro da estação.',3)}]
 }
 function goal(){
+ if(inTown(p.x))return null
  if(inYard(p.x)){
   if(!story.met)return JADE
   if(!story.path)return GATE.x+2>p.x?null:{x:GATE.x+2,z:0}
@@ -601,7 +609,7 @@ function begin(){
  if(!story.armed)return restart()
  // Retoma no último lugar visitado, já com o Brasa no braço.
  restart();t=max(t,20);start=t-10;equip.hidden=true
- if(story.place==='patio')travel(Y_ENTRY);else if(story.place==='estacao')travel(ENTRY)
+ if(story.place==='vila')travel(T_ENTRY);else if(story.place==='patio')travel(Y_ENTRY);else if(story.place==='estacao')travel(ENTRY)
 }
 function showOpening(next){
  restart();equip.hidden=true;setText(hint,'')
@@ -770,9 +778,63 @@ function idleLights(){
   glow(c,...o,S*.3,S*.3,'#a66bff66');if(sin(t*9)+sin(t*23)>-.3)arc(c,o,q([.5,2.6,4.7][(t*7|0)%3]),S,t,1)
  }
 }
+// ---------------------------------------------------------------- Vila do Farol
+let village=null,wide=1,lead=0
+const warBox=$('war'),feed=$('feed'),orders=$('orders'),mob=()=>inTown(p.x)&&village?village.war:foes
+const logs=[]
+// Montada na primeira visita: 11 combatentes, 5 invasores e os objetos da vila.
+function buildVillage(){
+ const kit={ell,block,band,group}
+ const v=village={hero:{x:0,z:0,down:false,hurt(from,n){hurt(from,1.1,.28,false,n)}},art:{},items:{}}
+ v.war=war({say:(m,s)=>say(m,s),chat(b,m){logs.push([b,m]);if(logs.length>3)logs.shift();feed.replaceChildren(...logs.map(([b,m])=>{const d=document.createElement('div'),i=document.createElement('b');i.textContent=b.name+': ';if(b.ally)i.className='ia';d.append(i,m);return d}))},fx(...a){v.field.fx(...a)}})
+ v.pics=album({kit,bake,shoot,drop:o=>studio.remove(o),brasa(a,b){const s=group(a),l=group(b);fittings(s,l)}})
+ v.field=battlefield(v.war,v.pics,()=>v.mark)
+ const pics={};let i=3
+ for(const [k,o] of Object.entries(townProps(kit))){o.updateMatrixWorld(true);box3.setFromObject(o);v.art[k]={w:(box3.max.x-box3.min.x)*1.03,dz:box3.max.z,dx:(box3.max.x+box3.min.x)/2};pics[k]=picture(o,i++)}
+ v.mark={cv:pics.sinalizador,...v.art.sinalizador}
+ const at=(x,z,art)=>({x:x+v.art[art].dx,z:z+v.art[art].dz,w:v.art[art].w,art})
+ addPlace('v:',townLayout().map(o=>({...at(o.x,o.z,o.art),r:0})),pics)
+ // Troca rápida, sem refazer o chão: a base fica no mesmo lugar.
+ const find=(x,z,art)=>{const q=at(x,z,art);return terrain.all.find(o=>o.art==='v:'+art&&o.x===q.x&&o.z===q.z)}
+ v.set=(o,x,z,art)=>{if(o&&o.art!=='v:'+art){const q=at(x,z,art);o.art='v:'+art;o.w=q.w;o.x=q.x;o.z=q.z}}
+ v.turrets=TURRETS.map(o=>find(o.x,o.z,'torreta'));v.gate=find(WALL.x,0,'portao');v.lamp=find(FAROL.x,FAROL.z,'farol');redraw=true
+}
+function townTick(dt){
+ const v=village,w=v.war,h=v.hero;h.x=p.x;h.z=p.z;h.down=fallen>0
+ v.pics.work(gl?7:1)
+ const before=w.phase,wins=w.wins;w.update(dt,h)
+ if(before!==w.phase){
+  if(w.phase==='tomada'){story.fell=(story.fell||0)+1;shop.save()}
+  if(w.phase==='calma'&&(before==='cerco'||before==='tomada')){const n=before==='cerco'?60:35;gear.coins+=n;gear.kits++;story.held=(story.held||0)+(w.wins>wins?1:0);shop.save();pop('+'+n+' sucata','#ffd68a')}
+ }
+ w.turrets.forEach((o,i)=>v.set(v.turrets[i],o.x,o.z,o.hp>0?'torreta':'torretaQuebrada'))
+ v.set(v.gate,WALL.x,0,w.gate>0?'portao':'portaoQuebrado');v.set(v.lamp,FAROL.x,FAROL.z,w.core>0?'farol':'farolApagado')
+}
+function townPoints(){
+ const w=village.war,out=[{...T_EXIT,label:'Voltar ao pátio',act:()=>travel(Y_ENTRY)}]
+ if(w.phase==='calma')out.push({...BELL,near:3,label:'Tocar o sino: chamar o ataque',act:()=>w.start()})
+ const fix=(o,label)=>out.push({x:o.x,z:o.z,near:3,label,act(){w.repair(o);for(let i=0;i<10;i++)burst.push({x:o.x,z:o.z+.8,y:1,a:i*2.4,v:1.5,life:.5,color:i%2?'#8fffd0':'#ffe9a0'})}})
+ if(w.phase!=='tomada'){for(const o of w.turrets)if(o.hp<200)fix(o,o.hp>0?'Reforçar a torreta':'Consertar a torreta');if(w.gate<500)fix({x:WALL.x+.6,z:0,gate:true},'Consertar o portão')}
+ return out
+}
+const clockText=s=>Math.floor(max(0,s)/60)+':'+String(Math.floor(max(0,s)%60)).padStart(2,'0')
+function townHUD(){
+ const on=inTown(p.x)&&!!village;warBox.hidden=feed.hidden=!on;orders.hidden=!on||village.war.phase==='calma'||!!fit||fallen>0
+ if(!on)return
+ const w=village.war
+ setText($('warTitle'),w.phase==='calma'?'Ataque em '+clockText(w.clock):w.phase==='aviso'?'Eles chegam em '+Math.ceil(w.clock):w.phase==='cerco'?'Onda '+(w.wave+1)+'/3 · '+(w.queue.length+w.foes.length)+' máquinas':'Vila tomada · '+w.beacons.filter(o=>o.hp>0).length+' antenas')
+ const bar=(id,u)=>$(id).style.width=clamp(u)*100+'%'
+ bar('bCore',w.core/1000);bar('bGate',w.gate/600);bar('bUnity',w.unity/100)
+ for(const b of orders.children)b.classList.toggle('on',w.order===b.dataset.order)
+}
+orders.onpointerdown=e=>{const k=e.target.closest('button')?.dataset.order;if(k&&village){e.preventDefault();village.war.command(k);say(ORDERS[k],1.6)}}
+function townHint(){
+ const w=village.war
+ return w.phase==='calma'?'Explore a vila ou toque o sino':w.phase==='aviso'?'Prepare-se no portão':w.phase==='tomada'?'Destrua as antenas vermelhas':!w.order?'Dê uma ordem ao grupo!':w.right?'O grupo está unido':'O grupo está confuso'
+}
 // ---------------------------------------------------------------- bomba e frio
 function aimTool(){
- const e=foes.nearest(p,6.5)
+ const e=mob().nearest(p,6.5)
  if(e)return atan2(e.pos.x-p.x,e.pos.z-p.z)
  if(inStation(p.x)&&abs(p.x-CANAL.x)<6)return p.x>CANAL.x?-PI/2:PI/2
  return dir
@@ -787,11 +849,11 @@ function useTool(kind){
  casts=casts.filter(o=>o.kind!==kind_);casts.push({kind:kind_,a,reach,born:t})
  marks.push({kind:kind_,x:p.x+sin(a)*reach*.9,z:p.z+cos(a)*reach*.9,born:t+.14})
  if(wet){
-  wetAim=t+.7;foes.wet(p,a)
+  wetAim=t+.7;mob().wet(p,a)
   if(atCanal&&pour(CANAL.x,p.z))say('Canal molhado. Agora congele.')
  }else{
   iceAim=t+1.6
-  const n=foes.freeze(p,a)
+  const n=mob().freeze(p,a)
   if(atCanal&&freeze(CANAL.x,p.z)){story.bridges=[...canal.bridges];shop.save();for(const d of [-1.3,0,1.3])marks.push({kind:'ice',x:CANAL.x+d,z:canal.bridges.at(-1),born:t+.2});say('A água virou gelo. Atravesse!',3)}
   else if(!n)say('Nada molhado ao alcance.',1.4)
  }
@@ -822,9 +884,9 @@ function lifeTick(dt){
  if(fallen){
   fallen+=dt
   if(fallen>2.6){
-   const yardHere=inYard(p.x),far=p.x<-100
+   const yardHere=inYard(p.x),townHere=inTown(p.x),far=p.x<-100
    fallen=0;gear.hp=100;calm=9
-   if(far)travel(yardHere?Y_ENTRY:ENTRY);else{p.set(-1.17,0,0);q.set(-2.56,0,.66);bot.visible=false;respawn=t+3}
+   if(townHere){p.set(T_ENTRY.x,0,T_ENTRY.z);q.set(T_ENTRY.x+1.2,0,T_ENTRY.z+.6)}else if(far)travel(yardHere?Y_ENTRY:ENTRY);else{p.set(-1.17,0,0);q.set(-2.56,0,.66);bot.visible=false;respawn=t+3}
    shop.save();say('A raposa arrastou você até um lugar seguro.',4)
   }
   return
@@ -846,7 +908,7 @@ function lifeHUD(){
 // ---------------------------------------------------------------- óleo e fogo no chão
 function useOil(){
  if(!playable()||shop.open||!mapShade.hidden||panel()||fit||fallen||stun>0||t<oilAim||!(gear.equipped[5]&&gear.alt[5]===true))return
- const e=foes.nearest(p,6.5),gate=inYard(p.x)&&!yard.open&&p.x>GATE.x&&p.x-GATE.x<7&&abs(p.z)<4,a=gate?atan2(GATE.x-p.x,-p.z):e?atan2(e.pos.x-p.x,e.pos.z-p.z):dir
+ const e=mob().nearest(p,6.5),gate=inYard(p.x)&&!yard.open&&p.x>GATE.x&&p.x-GATE.x<7&&abs(p.z)<4,a=gate?atan2(GATE.x-p.x,-p.z):e?atan2(e.pos.x-p.x,e.pos.z-p.z):dir
  oilAim=t+1.3;heading=fireAngle=dir=a
  for(let i=0;i<4;i++)pools.push({x:p.x+sin(a)*(1.3+i*1.15),z:p.z+cos(a)*(1.3+i*1.15),born:t+i*.09,lit:0})
  while(pools.length>24)pools.shift()
@@ -864,7 +926,7 @@ function poolTick(dt){
    if(!o.lit&&pools.some(b=>b.lit&&t-b.lit>.16&&Math.hypot(b.x-o.x,b.z-o.z)<1.7))o.lit=t
    continue
   }
-  for(const e of foes.scorch(o.x,o.z,1,34,dt))fell(e)
+  for(const e of mob().scorch(o.x,o.z,1,34,dt))fell(e)
   if(Math.hypot(o.x-p.x,o.z-p.z)<.75&&ouch<=0)wound(5)
   if(inYard(o.x)&&!yard.open&&!gateFire&&abs(o.x-GATE.x)<2.9&&abs(o.z)<3){gateFire=t;say('A barricada pegou fogo!',3)}
  }
@@ -876,6 +938,8 @@ function gateTick(){
 }
 // Recompensa comum a todos os monstros.
 function fell(e){
+ // Na vila, recompensa discreta: são dezenas de máquinas.
+ if(e.k?.coins){gear.coins+=e.k.coins;pop('+'+e.k.coins,'#ffd68a',{x:e.x,z:e.z});return}
  for(let i=0;i<25;i++)burst.push({x:e.pos.x,z:e.pos.z,y:1,a:i*2.4,v:1+Math.random()*2,life:.72})
  const coins=worth[e.type],kit=Math.random()<.14;gear.coins+=coins;if(kit)gear.kits++
  const extra='   ·   +'+coins+' sucata'+(kit?'   ·   +1 kit':'')
@@ -899,13 +963,14 @@ function sparks(dt){
  if(burst.length)burst=burst.filter(s=>s.life>0)
 }
 function stationTick(dt){
- foes.update(dt,t,p,hurt)
+ if(inTown(p.x))townTick(dt);else foes.update(dt,t,p,hurt)
  if(power>.1){
   let {tip,axis}=nozzle()
   const jetStats=flame(power,shop.data.boost,energy(gear))
-  for(const e of foes.burn(tip,axis,jetStats.reach,jetStats.dps,dt))fell(e)
+  for(const e of mob().burn(tip,axis,jetStats.reach,jetStats.dps,dt))fell(e)
   if(inYard(p.x)&&!yard.open&&!gateFire&&p.x-GATE.x<jetStats.reach+2&&p.x>GATE.x&&abs(p.z)<2.6&&axis.x<-.6&&t>expiry)say('Molhado demais: só a chama não pega. Falta combustível.',2)
  }
+ if(inTown(p.x)){setText(hint,near?near.label:townHint());return}
  if(inYard(p.x)){
   gateTick()
   setText(hint,near?near.label:!story.met?'Procure quem acendeu a fogueira':!story.path?'Óleo na barricada, depois fogo':!story.crane?'Queime óleo embaixo do Guindaste':!story.radio?'Ouça o rádio do pátio':!story.told?'Conte à Jade o que ouviu':'Pátio concluído')
@@ -927,7 +992,7 @@ function salvageHUD(){
  }
  for(const o of points()){
   const d=Math.hypot(o.x-p.x,o.z-p.z)
-  if(d<2.4&&(o.act&&d-1<best)){near=o;best=d-1}
+  if(d<(o.near||2.4)&&o.act&&d-1<best){near=o;best=d-1}
  }
  extract.hidden=!near
  if(near)setText(extract,near.label||'Extrair peças')
@@ -1017,6 +1082,8 @@ function tick(dt){
  setText(hint,drop.visible?'Recolha o material':near?near.label||'Extraia peças da máquina':!energy(gear)?'Chama piloto · Aproxime-se e ataque':!bot.visible?'Explore a estrada':shop.data.owned?'Segure a chama para atacar':finePointer.matches?'WASD para andar · Segure espaço para atacar':'Segure a chama para atacar')
 }
 function labels(){
+ townHUD()
+ if(village&&inTown(p.x)){const f=village.field;f.actors(c,back,screen,S,t,p,true,W,H,glow);f.over(c,screen,S,t,.016,W,H,glow);f.sky(c,screen,S,t,.016,W,H,glow);f.names(c,screen,S,t,p,W,H)}
  if(!playable()){if(pro)proLabels();return}
  places()
  if(inYard(p.x))life.labels(c,screen,S,t)
@@ -1042,8 +1109,10 @@ function labels(){
 
 // ---------------------------------------------------------------- desenhos da história e dos monstros
 function places(){
+ if(inTown(p.x))return
  const at=(o,draw,...a)=>{const [x,y]=screen(o);if(x>-120&&x<W+120&&y>-80&&y<H+150)draw(c,x,y,S,...a)}
  if(inYard(p.x)){
+  if(story.met)at(TOWN_SIGN,drawSign,'◀ VILA DO FAROL',true)
   at(Y_RETURN,drawSign,'ESTAÇÃO ▶',true);at(Y_WEST,drawSign,'◀ CLÍNICA DE FRONTEIRA',!!story.told)
   at(FIRE,(c,x,y,S)=>{c.fillStyle='#2b2320';for(let i=0;i<9;i++){const a=i*.698;c.beginPath();c.ellipse(x+cos(a)*S*.55,y+sin(a)*S*.36,S*.16,S*.12,0,0,7);c.fillStyle=i%2?'#6d675e':'#8a8377';c.fill()}c.strokeStyle='#4b2f1c';c.lineWidth=S*.13;c.lineCap='round';for(const a of [.3,1.4,2.5]){c.beginPath();c.moveTo(x-cos(a)*S*.36,y-sin(a)*S*.16);c.lineTo(x+cos(a)*S*.36,y+sin(a)*S*.16);c.stroke()}blaze(c,x,y,S*.8,t,3,1,.9)})
   for(const n of folk){
@@ -1078,7 +1147,7 @@ function fires(){
  for(const o of pools)if(o.lit){const [x,y]=screen(o),a=t-o.lit;if(x>-80&&x<W+80&&y>-20&&y<H+80)blaze(c,x,y,S*.95,t,o.x*3+o.z,min(1,a*4)*min(1,(4.6-a)*1.5),.95)}
 }
 function monsters(){
- if(p.x>-100)return
+ if(p.x>-100||inTown(p.x))return
  for(const s of foes.shots){
   const [x,y]=screen({x:s.x,z:s.z,y:1});glow(c,x,y,S*.45,S*.45,'#55bfff')
   for(let i=4;i>=0;i--){c.fillStyle=i?'#4db8ea':'#eafcff';c.globalAlpha=1-i*.17;c.beginPath();c.arc(x+sin(t*30+i*2)*i,y+cos(t*27+i)*i,S*(.14-i*.022),0,7);c.fill()}
@@ -1117,7 +1186,7 @@ function toggleMap(){
  if(pro)return
  if(shop.open)return
  clearInput();mapShade.hidden=!mapShade.hidden
- if(!mapShade.hidden)mapView($('chart').getContext('2d'),p)
+ if(!mapShade.hidden)mapView($('chart').getContext('2d'),p,inTown(p.x)?village?.war:null)
 }
 $('atlas').onclick=toggleMap;$('resume').onclick=toggleMap
 mapShade.onclick=e=>{if(e.target===mapShade)toggleMap()}
@@ -1166,6 +1235,7 @@ window.onkeydown=e=>{
  if(e.code==='KeyX')useTool('ice')
  if(e.code==='KeyC')useOil()
  if(e.code==='KeyH')useKit()
+ if(inTown(p.x)&&village&&/^Digit[123]$/.test(e.code))village.war.command(Object.keys(ORDERS)[e.code[5]-1])
  if(e.code==='KeyI'&&playable()){inventory();return}
  if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();if(pro)proAct();else if(start<0)take();else if(playable())held=true}
  if(e.code==='KeyR')restart()
@@ -1185,7 +1255,7 @@ function point(e){
 }
 window.onpointerdown=e=>{
  if(fit&&!e.target.closest('#reset')){skipFits();return}
- if(!mapShade.hidden||shop.open||e.target.closest('#atlas,#mapShade,#reset,#equip,#pack,#extract,#water,#ice,#oil,#heal,#modal,#term,#talk,#skipPro')||film)return
+ if(!mapShade.hidden||shop.open||e.target.closest('#atlas,#mapShade,#reset,#equip,#pack,#extract,#water,#ice,#oil,#heal,#modal,#term,#talk,#skipPro,#orders')||film)return
  if(start<0&&!pro){take();return}
  if(!playable()&&!pro)return
  if(!pro&&(e.target.closest('#fire')||e.pointerType==='mouse'&&!e.target.closest('#stick')||e.clientX>W*.5&&!e.target.closest('#stick'))){
@@ -1225,7 +1295,7 @@ function update(dt){
  if(firing&&aim===null&&v>.15)fireAngle=atan2(vx,vz)
  if(locked)fireAngle=1.48
  else if(firing&&(aim===null||auto)){
-  const target=bot.visible?bot.position:foes.nearest(p,8)?.pos
+  const target=bot.visible?bot.position:mob().nearest(p,8)?.pos
   if(target)fireAngle=atan2(target.x-p.x,target.z-p.z)+Math.asin(min(.5,.48/max(1,p.distanceTo(target))))
  }
  pose+=((firing||locked&&age>1.59?1:0)-pose)*u
@@ -1283,12 +1353,15 @@ function update(dt){
  zoom=1+show*((W/H<.8?.38:.54)-.29*ease((age-1.55)/.52))
  if(fit)fitZoom+=((fit.slot>3?2.9:1.9)-fitZoom)*d
  zoom*=1+fitZoom*ease(fitView)
- focusX=show*(p.x+.26+1.85*pose);focusZ=show*.4
+ wide+=((inTown(p.x)&&!fit?.66:1)-wide)*d;zoom*=wide
+ lead+=((inTown(p.x)&&!fit&&p.x<-431?-3.4:0)-lead)*d*.5
+ focusX=show*(p.x+.26+1.85*pose)+lead;focusZ=show*.4
 }
 function ground(){
  landscape(back,front,S,ox,oy,p,W,H,t)
  marks=marks.filter(o=>t-o.born<2.8)
  for(const o of marks){const [x,y]=screen(o);if(x>-99&&x<W+99&&y>-99&&y<H+99)stain(back,x,y,S,o.kind,t-o.born,o.x*7+o.z)}
+ if(village&&inTown(p.x))village.field.actors(back,back,screen,S,t,p,false,W,H,glow)
  if(pro&&home.step>=3)watch.cones(back,screen,S,t)
  for(const o of pools){const [x,y]=screen(o);if(t>o.born&&x>-80&&x<W+80&&y>-60&&y<H+60)slick(back,x,y,S,t,o.x*5+o.z,min(1,(t-o.born)*5)*(o.lit?max(.3,1-(t-o.lit)/4.6):min(1,(16-t+o.born))))}
  if(inYard(p.x))for(const n of folk){const [x,y]=screen(n.at);glow(back,x+S*.1,y,S*1.1,S*.5,'#1a1114cf')}

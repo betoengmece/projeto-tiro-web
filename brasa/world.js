@@ -1,9 +1,11 @@
 import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=prologo'
 import {YARD,inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,ART,yard,blockYard,yardFloor} from './patio.js?v=prologo'
+import {TOWN,inTown,blockTown} from './guerra.js?v=vila'
+import {townFloor,townMap} from './vila.js?v=vila'
 import {HOME,inHome,blockHome,homeFloor} from './casa.js?v=prologo'
 const {sin,cos,min,max,abs,floor,ceil,PI,hypot}=Math
 export const X=54,Z=68
-export const bounds=x=>inHome(x)?HOME:inYard(x)?YARD:inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}
+export const bounds=x=>inTown(x)?TOWN:inHome(x)?HOME:inYard(x)?YARD:inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}
 const zones=['Bosque das Antenas','Pátio das Máquinas','Estrada das Ruínas','Ferro-velho','Vale dos Pinheiros']
 const region=(x,z)=>z< -35?0:z>35?4:x< -14?1:x>14?3:2
 const bend=z=>5.4*sin(z*.072)-2.3*sin(z*.168)-.34
@@ -36,7 +38,7 @@ export function collide(p,size=.45){
  let x=p.x-o.x,z=(p.z-o.z)*1.25,d=hypot(x,z),padding=o.r+size
  if(d<padding){p.x=o.x+(d?x/d:1)*padding;p.z=o.z+(d?z/d:0)*padding/1.25}
  }
- if(inStation(p.x))blockCanal(p);else if(inYard(p.x))blockYard(p);else if(inHome(p.x))blockHome(p)
+ if(inStation(p.x))blockCanal(p);else if(inYard(p.x))blockYard(p);else if(inHome(p.x))blockHome(p);else if(inTown(p.x))blockTown(p,size)
  const e=bounds(p.x);p.x=max(e.x0,min(e.x1,p.x));p.z=max(e.z0,min(e.z1,p.z))
 }
 place(0,-3.84,-2.94,5.6)
@@ -185,7 +187,7 @@ function tile(i,j){
  c.save();if(i%2){c.translate(n,0);c.scale(-1,1)}if(j%2){c.translate(0,h);c.scale(1,-1)}
  c.drawImage(meadow,0,0,n,h);c.restore()
  if(inHome(i*chunk))homeFloor(c,i,j,n,h)
- else if(i*chunk<-100){paving(c,i,j,n,h);if(inYard(i*chunk))yardFloor(c,i,j,n,h)}
+ else if(i*chunk<-100){paving(c,i,j,n,h);if(inYard(i*chunk))yardFloor(c,i,j,n,h);if(inTown(i*chunk))townFloor(c,i,j,n,h)}
  else if(abs(i+.5)<1.55){
  for(let y=0;y<h;y++){
  let z=j*chunk+y*chunk/h
@@ -329,8 +331,8 @@ function prefetch(x0,x1,z0,z1){
 }
 export function landscape(back,front,S,ox,oy,p,W,H,t){
  const row=S*.72,x0=-ox/S,z0=-oy/row,x1=x0+W/S,z1=z0+H/row
- let section=inHome(p.x)?7:inYard(p.x)?6:inStation(p.x)?5:region(p.x,p.z)
- if(section!==name){title.textContent=zones[section]||['Estação de Bombeamento','Pátio de Carga','Oficina da Represa'][section-5];number.textContent=section===7?'03:07   /   CASA':'ROTA 07   /   '+['NORTE','OESTE','CENTRO','LESTE','SUL','CANAL','PÁTIO'][section];name=section}
+ let section=inTown(p.x)?8:inHome(p.x)?7:inYard(p.x)?6:inStation(p.x)?5:region(p.x,p.z)
+ if(section!==name){title.textContent=zones[section]||['Estação de Bombeamento','Pátio de Carga','Oficina da Represa','Vila do Farol'][section-5];number.textContent=section===8?'DEFESA   /   SIMULAÇÃO':section===7?'03:07   /   CASA':'ROTA 07   /   '+['NORTE','OESTE','CENTRO','LESTE','SUL','CANAL','PÁTIO'][section];name=section}
  if(tilesVersion!==version){tiles.clear();tilesVersion=version}
  for(let j=floor(z0/chunk);j<=floor(z1/chunk);j++)for(let i=floor(x0/chunk);i<=floor(x1/chunk);i++){
  let x=ox+i*chunk*S,y=oy+j*chunk*row
@@ -351,9 +353,10 @@ export function landscape(back,front,S,ox,oy,p,W,H,t){
  sprite(cover?front:back,o,x,y,S,t,fade?.48:1,dpr)
  }
 }
-export function mapView(c,p){
+export function mapView(c,p,war){
  const w=c.canvas.width,h=c.canvas.height
  c.save();c.scale(w/300,h/378);c.fillStyle='#173e39';c.fillRect(0,0,300,378)
+ if(war){townMap(c,war,p);c.restore();return}
  if(inYard(p.x)){yardMap(c,p);c.restore();return}
  if(inStation(p.x)){stationMap(c,p);c.restore();return}
  c.translate(150,189);c.scale(2.7,2.7)

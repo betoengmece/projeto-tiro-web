@@ -5,7 +5,7 @@ import {JADE,TONHO} from './patio.js?v=prologo'
 const {sin,cos,PI,max,abs,pow}=Math
 const tor=new T.TorusGeometry(1,.3,10,22),drum=new T.CylinderGeometry(1,1,2,20),brim=new T.CylinderGeometry(.97,1,2,30),skirt=new T.CylinderGeometry(.42,1,2,26)
 // Corpo nas mesmas proporções do viajante.
-function person(kit,k,scene,o){
+export function person(kit,k,scene,o){
  const {ell,group}=kit,{pad}=k,root=group(scene),chest=group(root,0,1,0),head=group(chest,0,1,-.05),arms=[],lids=[]
  ell(chest,o.cloth,0,.02,0,.45,.55,.37);ell(chest,o.pants,0,-.28,0,.43,.24,.36);ell(chest,o.belt,0,-.14,0,.465,.085,.385)
  for(const i of [-1,1]){

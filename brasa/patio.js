@@ -1,6 +1,6 @@
 // Pátio de carga (etapa 3): posições, passagem bloqueada e chão. Sem dependência de 3D.
 export const YARD={x0:-360,x1:-284,z0:-30,z1:30}
-export const inYard=x=>x<-262
+export const inYard=x=>x<-262&&x>-400
 export const Y_ENTRY={x:-290,z:0},Y_RETURN={x:-287,z:-4},JADE={x:-300,z:-4.4},TONHO={x:-302,z:5.2},FIRE={x:-297,z:1.6}
 export const GATE={x:-315,half:2.3},RADIO={x:-349,z:-5},Y_WEST={x:-354,z:3.5},YARD_SIGN={x:-49,z:5.2},STATION_WEST={x:-230,z:4}
 export const yard={open:false,heat:0}

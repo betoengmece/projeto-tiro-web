@@ -34,7 +34,7 @@ export const TALKS=[
 ]
 export const stage=s=>!s?0:s.told?5:s.radio?4:s.crane?3:s.path?2:s.met?1:0
 // Separa as pernas do corpo de person() em quadril e joelho, sem mexer em gente.js.
-function legs(n){
+export function legs(n){
  if(n.hips)return n.hips
  const out=[]
  for(const s of [-1,1]){

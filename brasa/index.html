@@ -149,6 +149,19 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 #termGo:disabled{opacity:.55}
 </style>
 <button id=oil class=tool hidden aria-label="Espalhar óleo">Óleo</button><button id=heal hidden aria-label="Usar kit de reparo">✚ <span id=kitN></span></button>
+<div id=war hidden><b id=warTitle></b><label>Farol<i><u id=bCore></u></i></label><label>Portão<i><u id=bGate></u></i></label><label>União<i><u id=bUnity></u></i></label></div>
+<div id=feed hidden></div>
+<div id=orders hidden aria-label="Ordens ao grupo"><button data-order=portao>Segurar o portão</button><button data-order=torres>Consertar torretas</button><button data-order=gigante>Focar no gigante</button></div>
+<style>
+#war{position:fixed;right:4%;top:calc(max(22px,env(safe-area-inset-top)) + 100px);width:158px;background:#0d1219da;border:1px solid #867257;border-radius:9px;padding:7px 9px;font:700 11px Brasa,system-ui;pointer-events:none}
+#warTitle{display:block;color:#ffe29a;font-size:12px;margin-bottom:4px}#war label{display:flex;align-items:center;gap:6px;margin-top:3px;color:#c9d6d6}#war label i{flex:1;height:7px;border-radius:3px;background:#2a1c1a;overflow:hidden;order:2}#war label{justify-content:space-between}#war u{display:block;height:100%;width:0;transition:width .25s}
+#bCore{background:#ffd25a}#bGate{background:#c98a4a}#bUnity{background:#5fe0a8}
+#feed{position:fixed;left:4%;bottom:calc(max(6%,env(safe-area-inset-bottom)) + 246px);width:min(58vw,330px);font:600 11.5px/1.35 Brasa,system-ui;color:#e6ece6;text-shadow:0 1px 2px #000,0 0 4px #000;pointer-events:none}#feed b{color:#9fe8b0}#feed .ia{color:#7fe6ff}
+#orders{position:fixed;left:4%;bottom:calc(max(6%,env(safe-area-inset-bottom)) + 112px);display:flex;flex-direction:column;gap:6px;z-index:4}
+#orders button{padding:9px 11px;border-radius:10px;font-size:12.5px;justify-content:flex-start;background:#14303ae6;border-color:#6fb0b8;box-shadow:0 2px 0 #08142299}#orders .on{background:#1c6b45;border-color:#8fffc0}
+.fitting :is(#orders,#feed),.pro :is(#war,#feed,#orders){display:none!important}
+@media(max-height:500px){#orders{bottom:92px}#orders button{padding:6px 9px;font-size:11.5px}#feed{left:calc(4% + 180px);bottom:auto;top:14px}#war{top:92px}}
+</style>
 <div id=wound></div><button id=skipPro hidden>Pular prólogo</button>
 <style>.pro :is(#charge,#atlas,#pack,#fire,.tool,#heal){display:none!important}#skipPro{position:fixed;z-index:4;right:calc(4% + 56px);top:max(25px,env(safe-area-inset-top));padding:10px 13px;border-radius:20px;font-size:13px;background:#10232ecc}#rewatch{margin-top:8px;background:none;border-color:#ffffff30}</style>
 <div id=talk hidden><section role=dialog aria-label="Conversa">
@@ -246,4 +259,4 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 #mods img{grid-row:1/4;width:44px;height:44px;object-fit:contain;align-self:center}
 @media(max-height:540px) and (min-width:620px){#shop{width:min(760px,100%)}#loadout{display:grid;grid-template-columns:1fr 1fr;gap:12px}#body3d{height:calc(100vh - 110px);min-height:215px}#bag{gap:4px}#shop #bag button{aspect-ratio:1.25}}
 </style>
-<script type=module src="brasa.js?v=prologo"></script></html>
+<script type=module src="brasa.js?v=vila"></script></html>
