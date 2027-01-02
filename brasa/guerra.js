@@ -1,4 +1,5 @@
-import {plan,RETREAT,LEFT,RIGHT} from './tatica.js'
+import {plan,RETREAT,LEFT,RIGHT} from './mente.js'
+import {init,armor,wreck,stop,salvage,radius} from './fusao.js'
 // Guerra da Vila do Farol: regras puras, sem desenho. Roda também em node (ver README).
 // Jogadores simulados, IAs aliadas, torretas e invasores. O jogador de verdade entra como `hero`.
 const {hypot,min,max,abs,random,atan2,sin,cos,PI}=Math
@@ -38,7 +39,7 @@ export function blockTown(p,size=.45,closed){
  for(const o of posts){const x=p.x-o.x,z=p.z-o.z,l=hypot(x,z),q=o.r+size;if(l<q){p.x=o.x+(l?x/l:1)*q;p.z=o.z+(l?z/l:0)*q}}
 }
 export function war({say=()=>{},chat=()=>{},fx=()=>{}}={}){
- const s={phase:'calma',clock:CALM,wave:-1,order:null,orderAge:0,unity:0,core:1000,gate:600,foes:[],queue:[],beacons:[],spawn:0,kills:0,wins:0,losses:0,t:0,hero:null}
+ const s={partsHeap:[],phase:'calma',clock:CALM,wave:-1,order:null,orderAge:0,unity:0,core:1000,gate:600,foes:[],queue:[],beacons:[],spawn:0,kills:0,wins:0,losses:0,t:0,hero:null}
  const turrets=s.turrets=TURRETS.map((t,i)=>({...t,i,hp:260,cool:0,aim:-PI/2}))
  const unit=(o,i,ally)=>({...o,ally,i,x:-430+(i%4)*2.6,z:-13+i*2.5,hp:ROLES[o.role].hp,max:ROLES[o.role].hp,dir:-PI/2,down:0,rise:0,think:random(),act:0,moving:0,home:{x:-430+(i%4)*2.6,z:-13+i*2.5},target:null,fix:null,bubble:'',bt:0,stun:0})
  const bots=s.bots=ROSTER.map((o,i)=>unit(o,i,false)),allies=s.allies=ALLIES.map((o,i)=>unit(o,i+8,true)),team=s.team=[...bots,...allies]
@@ -47,7 +48,7 @@ export function war({say=()=>{},chat=()=>{},fx=()=>{}}={}){
  const live=()=>bots.filter(b=>!b.down)
  function summon(type,x,z){
   const k=MOBS[type],f={id:id++,type,k,x,z,hp:k.hp*TUNE.hp,max:k.hp*TUNE.hp,dir:PI/2,cool:random(),wet:0,frozen:0,hit:0,moving:0,lit:0,pull:0,arc:0,swing:0,alive:true,lane:(random()-.5)*4}
-  f.pos=f;s.foes.push(f);return f
+  f.pos=f;init(f);s.foes.push(f);return f
  }
  const setPhase=(name,clock)=>{s.phase=name;s.clock=clock}
  s.start=()=>{if(s.phase!=='calma')return false;setPhase('aviso',9);s.order=null;say('Sino! As máquinas vêm pelo oeste.',4);talk(pick(live()),'Lá vem onda! Quem puxa?');return true}
@@ -71,8 +72,8 @@ export function war({say=()=>{},chat=()=>{},fx=()=>{}}={}){
   if(kind==='fogo'){n*=f.frozen>0?3:f.wet>0?.6:1;f.lit=.3}
   if(kind==='raio'&&f.wet>0)n*=2.1
   if(f.type==='guindaste'&&kind!=='torre'&&!(f.frozen>0))n*=.45
-  f.hp-=n;f.hit=.14
-  if(f.hp<=0){f.alive=false;s.kills++;fx('morte',f)}
+  f.hp-=n*armor(f);f.hit=.14
+  if(f.hp<=0){wreck(s.partsHeap,f);s.kills++;fx('morte',f)}
  }
  s.soak=f=>{if(f.frozen<=0)f.wet=4}
  s.chill=f=>{if(f.wet>0&&f.frozen<=0){f.frozen=f.type==='guindaste'?2.2:3;f.wet=0;fx('gelo',f);return true}}
@@ -166,10 +167,14 @@ export function war({say=()=>{},chat=()=>{},fx=()=>{}}={}){
  }
  function runFoe(f,dt){
   f.moving=0;for(const k of ['hit','wet','lit','arc','pull','swing'])f[k]=max(0,f[k]-dt)
-  if(f.frozen>0){f.frozen-=dt;return}
+  if(f.frozen>0){stop(f);f.frozen-=dt;return}
   f.cool-=dt
   const k=f.k,pace=k.speed*(f.wet>0?.7:1)*(f.pull>0?.45:1),out=f.x<WALL.x&&s.gate>0
   const people=[...team.filter(b=>!b.down&&!b.corrupt),...(s.hero&&!s.hero.down?[s.hero]:[])].filter(o=>!out||o.x<WALL.x+2)
+  const threat=near(people,f)||s.hero||FAROL
+  if(salvage(f,s.foes,s.partsHeap,threat,(threat.hp??100)/(threat.max??100),s.t,dt,
+    (x,z)=>step(f,f.x+x,f.z+z,pace,dt),o=>(o.x<WALL.x)===(f.x<WALL.x),
+    f.x<WALL.x-8&&(s.phase==='calma'||s.phase==='aviso')))return
   const close=(n,who=people)=>near(who.filter(o=>far(o,f)<n),f),shield=f.type!=='guindaste'&&close(4.5,people.filter(b=>b.role==='escudo'))
   let t=null,kind=''
   if(shield){t=shield;kind='gente'}
@@ -209,10 +214,11 @@ export function war({say=()=>{},chat=()=>{},fx=()=>{}}={}){
   for(const o of turrets)o.hp=0
   for(const b of allies){b.corrupt=true;b.down=0;b.hp=b.max}
   for(const b of bots){b.down=b.rise=0;b.hp=b.max*.7;b.x=-411+random()*1.5;b.z=-8+b.i*2}
+  for(const f of s.foes)stop(f)
   s.foes=s.foes.slice(0,7);s.beacons=[[-430,-14],[-431,13],[-424,-5]].map(([x,z])=>({x,z,hp:420,max:420,beacon:true,hit:0}))
   say('O farol apagou. A vila foi tomada.',6);talk(pick(bots),'Recuem! A gente retoma isso.');fx('derrota',FAROL)
  }
- function calm(){setPhase('calma',CALM);s.order=null;s.wave=-1;s.foes=[];s.queue=[];s.beacons=[]}
+ function calm(){for(const f of s.foes)stop(f);s.partsHeap.length=0;setPhase('calma',CALM);s.order=null;s.wave=-1;s.foes=[];s.queue=[];s.beacons=[]}
  function win(){s.wins++;calm();s.core=min(1000,s.core+500);say('A vila resistiu!',5);talk(pick(live()),'GG! Que defesa!');fx('vitoria',FAROL)}
  function retake(){
   calm();s.core=600;s.gate=300;for(const b of allies){b.corrupt=false;b.hp=b.max;b.down=0}for(const o of turrets)o.hp=130
@@ -220,7 +226,7 @@ export function war({say=()=>{},chat=()=>{},fx=()=>{}}={}){
  }
  function apart(list,space,soft){
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
-   const a=list[i],b=list[j];if(a.down||b.down)continue
+   const a=list[i],b=list[j];if(a.down||b.down||a.job||b.job||a.alive===false||b.alive===false)continue
    const x=b.x-a.x,z=b.z-a.z,q=space(a,b),l=hypot(x,z)||.01;if(l<q){const n=(q-l)/l*soft;a.x-=x*n;a.z-=z*n;b.x+=x*n;b.z+=z*n}}
  }
  s.update=(dt,hero)=>{
@@ -248,18 +254,18 @@ export function war({say=()=>{},chat=()=>{},fx=()=>{}}={}){
   }
  }
  // Mesma interface de enemies(), para as armas do viajante.
- const cone=(e,p,a,r)=>{const x=e.x-p.x,z=e.z-p.z,d=hypot(x,z);return d<r+e.k.r&&(d<1.6||(x*sin(a)+z*cos(a))/d>.55)}
- s.nearest=(p,r)=>{const o=near([...s.foes,...s.beacons.filter(c=>c.hp>0),...allies.filter(b=>b.corrupt&&!b.down)].filter(f=>far(f,p)<r),p);if(o)o.pos=o;return o}
+ const cone=(e,p,a,r)=>{const x=e.x-p.x,z=e.z-p.z,d=hypot(x,z);return d<r+radius(e)&&(d<1.6||(x*sin(a)+z*cos(a))/d>.55)}
+ s.nearest=(p,r)=>{const o=near([...s.foes.filter(f=>f.alive),...s.beacons.filter(c=>c.hp>0),...allies.filter(b=>b.corrupt&&!b.down)].filter(f=>far(f,p)<r),p);if(o)o.pos=o;return o}
  s.wet=(p,a)=>{for(const f of s.foes)if(cone(f,p,a,6))s.soak(f)}
  s.freeze=(p,a)=>{let n=0;for(const f of s.foes)if(cone(f,p,a,5.5)&&s.chill(f))n++;if(n)s.unity=min(100,s.unity+4);return n}
  s.burn=(tip,axis,reach,dps,dt)=>{
   const dead=[],hit=(o,r)=>{const x=o.x-tip.x,z=o.z-tip.z,a=x*axis.x+z*axis.z;return a>-r&&a<reach+r&&abs(x*axis.z-z*axis.x)<r+.14*max(0,a)}
-  for(const f of s.foes)if(f.alive&&hit(f,f.k.r)){s.strike(f,dps*dt,'fogo');if(!f.alive)dead.push(f)}
+  for(const f of s.foes)if(f.alive&&hit(f,radius(f))){s.strike(f,dps*dt,'fogo');if(!f.alive)dead.push(f)}
   for(const c of s.beacons)if(c.hp>0&&hit(c,.8)){c.hp-=dps*dt;c.hit=.14}
   for(const b of allies)if(b.corrupt&&!b.down&&hit(b,.9)){b.hp-=dps*dt*.6;if(b.hp<=0){b.hp=0;b.down=.01}}
   return dead
  }
- s.scorch=(x,z,r,dps,dt)=>{const dead=[];for(const f of s.foes)if(f.alive&&hypot(f.x-x,f.z-z)<r+f.k.r*.8){s.strike(f,dps*dt,'fogo');if(!f.alive)dead.push(f)}return dead}
+ s.scorch=(x,z,r,dps,dt)=>{const dead=[];for(const f of s.foes)if(f.alive&&hypot(f.x-x,f.z-z)<r+radius(f)*.8){s.strike(f,dps*dt,'fogo');if(!f.alive)dead.push(f)}return dead}
  s.repair=o=>{if(o.gate)s.gate=min(600,s.gate+90);else o.hp=min(260,o.hp+80);s.unity=min(100,s.unity+6)}
  return s
 }

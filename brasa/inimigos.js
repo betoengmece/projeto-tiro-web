@@ -1,4 +1,5 @@
-import {plan,RETREAT,LEFT,RIGHT} from './tatica.js'
+import {plan,RETREAT,LEFT,RIGHT} from './mente.js'
+import {init,armor,wreck,stop,salvage,radius} from './fusao.js'
 // Monstros da estação: modelos, comportamento e reação à água, ao gelo e ao fogo.
 import * as T from './three.module.min.js'
 import {collide} from './world.js?v=prologo'
@@ -214,18 +215,18 @@ export function enemies(kit,scene){
   root.visible=false
   return {type,k:kinds[type],home:{x,z},root,pivot,animate,pos:root.position}
  })
- const shots=[]
+ const shots=[],partsHeap=[]
  function revive(e){
   e.pos.set(e.home.x,0,e.home.z)
   Object.assign(e,{brain:null,hp:e.k.hp,alive:true,state:'idle',timer:1,wet:0,frozen:0,hit:0,lit:0,far:0,moving:0,dirx:0,dirz:1,struck:false})
-  e.root.visible=true;e.pivot.rotation.y=0
+  e.max=e.k.hp;init(e);e.root.visible=true;e.pivot.rotation.y=0
  }
  // Só acorda os monstros do lugar em que o viajante está.
  function reset(story,x=-168){
-  shots.length=0
+  shots.length=partsHeap.length=0
   for(const e of list){revive(e);if(inYard(e.home.x)!==inYard(x)||e.type==='guarda'&&story.boss||e.type==='guindaste'&&story.crane)e.alive=e.root.visible=false}
  }
- function hide(){shots.length=0;for(const e of list)e.alive=e.root.visible=false}
+ function hide(){shots.length=partsHeap.length=0;for(const e of list)e.alive=e.root.visible=false}
  function move(e,x,z,speed,dt){
   const d=hypot(x,z)||1
   e.pos.x+=x/d*speed*dt;e.pos.z+=z/d*speed*dt;e.moving=1;collide(e.pos,e.k.r*.6)
@@ -234,12 +235,14 @@ export function enemies(kit,scene){
   for(const e of list){
    if(!e.alive)continue
    e.hit=max(0,e.hit-dt);e.wet=max(0,e.wet-dt);e.lit=max(0,e.lit-dt);e.moving=0
-   if(e.frozen>0){e.frozen-=dt;continue}
+   if(e.frozen>0){stop(e);e.frozen-=dt;continue}
    const x=p.x-e.pos.x,z=p.z-e.pos.z,d=hypot(x,z),k=e.k
    const hx=e.home.x-e.pos.x,hz=e.home.z-e.pos.z,away=hypot(hx,hz)
    e.timer-=dt
    // Não persegue para longe de casa nem sem ver o viajante.
    const walled=inYard(p.x)&&!yard.open&&p.x>GATE.x
+   if(e.state==='idle'&&salvage(e,list,partsHeap,p,playerHP/100,t,dt,
+    (a,b)=>move(e,a,b,k.speed,dt),o=>hypot(o.x-e.home.x,o.z-e.home.z)<=14))continue
    const free=!walled&&d<=k.sight&&away<=14&&e.state==='idle'
    const action=free?plan(e,list,p,t,playerHP/100,e.type==='aranha'||e.timer<=0):0
    const side=action===LEFT?1:action===RIGHT?-1:0
@@ -291,9 +294,9 @@ export function enemies(kit,scene){
  }
  const inCone=(e,p,a,range)=>{
   const x=e.pos.x-p.x,z=e.pos.z-p.z,d=hypot(x,z)
-  return e.alive&&d<range+e.k.r&&(d<1.6||(x*sin(a)+z*cos(a))/d>.55)
+  return e.alive&&d<range+radius(e)&&(d<1.6||(x*sin(a)+z*cos(a))/d>.55)
  }
- return {list,shots,reset,hide,update,
+ return {list,shots,partsHeap,reset,hide,update,
   nearest(p,range){
    let best=null,at=range
    for(const e of list){const d=hypot(e.pos.x-p.x,e.pos.z-p.z);if(e.alive&&d<at){best=e;at=d}}
@@ -309,9 +312,9 @@ export function enemies(kit,scene){
   scorch(x,z,r,dps,dt){
    const dead=[]
    for(const e of list){
-    if(!e.alive||e.type==='ima'||hypot(e.pos.x-x,e.pos.z-z)>r+e.k.r*.8)continue
-    e.lit=.35;e.hit=.145;e.hp-=dt*dps*(e.type==='guarda'?.3:1)
-    if(e.hp<=0){e.alive=e.root.visible=false;dead.push(e)}
+    if(!e.alive||e.type==='ima'||hypot(e.pos.x-x,e.pos.z-z)>r+radius(e)*.8)continue
+    e.lit=.35;e.hit=.145;e.hp-=armor(e)*dt*dps*(e.type==='guarda'?.3:1)
+    if(e.hp<=0){wreck(partsHeap,e);dead.push(e)}
    }
    return dead
   },
@@ -321,11 +324,11 @@ export function enemies(kit,scene){
    for(const e of list){
     if(!e.alive)continue
     const x=e.pos.x-tip.x,z=e.pos.z-tip.z,along=x*axis.x+z*axis.z,side=abs(x*axis.z-z*axis.x)
-    if(along<-e.k.r||along>reach+e.k.r||side>e.k.r+.14*max(0,along))continue
+    if(along<-radius(e)||along>reach+radius(e)||side>radius(e)+.14*max(0,along))continue
     // A blindagem da Comporta só cede congelada. Congelados levam o dobro.
     const factor=e.frozen>0?2:e.type==='guarda'?.12:e.type==='guindaste'?e.lit>0?1.7:.25:e.state==='stuck'?1.6:1
-    e.hit=.145;e.hp-=dt*dps*factor
-    if(e.hp<=0){e.alive=e.root.visible=false;dead.push(e)}
+    e.hit=.145;e.hp-=armor(e)*dt*dps*factor
+    if(e.hp<=0){wreck(partsHeap,e);dead.push(e)}
    }
    return dead
   }

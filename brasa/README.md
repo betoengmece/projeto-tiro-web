@@ -10,7 +10,7 @@ Este guia separa o que já dá para jogar, as decisões de história e as propos
 
 | Estado | Conteúdo |
 | --- | --- |
-| Jogável | Abertura animada e prólogo 03:07 na Oficina da Represa. Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. Missão O fio emendado. Estação de bombeamento com bomba de água, unidade de frio, travessia no gelo, quatro tipos de monstro e registro de emergência. Pátio de carga com Jade e Seu Tonho, loja, óleo inflamável, três monstros novos e o rádio das 3h07. Vida, defesa e sucata. Máquinas com decisões em grupo na Estação, no Pátio e nos confrontos com personagens na Vila. |
+| Jogável | Abertura animada e prólogo 03:07 na Oficina da Represa. Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. Missão O fio emendado. Estação de bombeamento com bomba de água, unidade de frio, travessia no gelo, quatro tipos de monstro e registro de emergência. Pátio de carga com Jade e Seu Tonho, loja, óleo inflamável, três monstros novos e o rádio das 3h07. Vida, defesa e sucata. Máquinas com duelos, absorção de peças e decisões em grupo na Estação, no Pátio e nos confrontos com personagens na Vila. |
 | Direção definida | Viagem para oeste, mapa vagamente inspirado nos EUA, peças com funções complementares, substituições corporais irreversíveis e uma missão no Vale do Silício. |
 | Em discussão | Regiões intermediárias, personagens secundários, custo das cirurgias, possibilidade de trocar um implante por outro, desfecho e modo online. |
 
@@ -226,6 +226,26 @@ A rede compartilhada escolhe avançar, contornar pela esquerda ou direita e recu
 
 A Sucatinha do tutorial e os vigias furtivos continuam com a lógica original. Na Vila, a missão de derrubar estruturas e a prioridade dos escudos continuam valendo. A rede orienta a movimentação no combate contra personagens.
 
-- Execute `node teste-tatica.mjs` nesta pasta com Node 24 para verificar as decisões, a Estação, o cerco e os fios.
-- Para refazer os pesos, use `python treinar.py` com NumPy e scikit-learn. O treino por imitação usa 40 mil situações sintéticas e reserva 5 mil para validação. As preferências estão no script. A concordância com o professor mede imitação, não a taxa de vitória.
-- A arquitetura 10 → 96 → 60 → 48 → 4 soma 10 mil parâmetros com vieses. O jogo decodifica os pesos de 16 bits uma vez em memória e usa os mesmos buffers para todos. Nenhum treino ocorre no celular.
+### Peças e fusão
+
+Depois da destruição, uma engrenagem e uma bobina identificam um conjunto de peças. O viajante mantém a recompensa pelas próprias eliminações. Duelos entre máquinas não pagam sucata ao viajante. As peças duram até a troca ou reinicialização do cenário ou o fim do cerco. Na vila, o limite é de 96 conjuntos simultâneos.
+
+Uma máquina reserva o conjunto, aproxima-se e precisa ficar parada. Dano ou congelamento cancela a absorção e libera as peças. O indicador mostra o tempo restante. O número ao lado do tamanho mostra o desconto no dano recebido. A cada fusão a vida máxima dobra e a máquina se cura por completo.
+
+| Fusões | Segundos para a última | Vida máxima | Tamanho | Redução |
+|---|---:|---:|---:|---:|
+| 1 | 1 | 2× | 1,8× | 10% |
+| 2 | 2 | 4× | 2,6× | 20% |
+| 3 | 4 | 8× | 3,4× | 30% |
+| 4 | 8 | 16× | 4,2× | 40% |
+| 5 | 16 | 32× | 5× | 50% |
+
+Os duelos podem começar antes do contato, com pelo menos duas outras máquinas próximas. Cada participante entra em até um duelo por vida. A aproximação do jogador pode fazer os dois desistirem. Os chefes ficam fora dos duelos. Na Vila, as máquinas só iniciam duelos na aproximação pelo oeste durante a calmaria ou o aviso. Durante o cerco ainda podem recolher peças. O tamanho altera a aparência e a área atingida pelas armas. A navegação usa o raio original para preservar as passagens.
+
+### Modelo e testes
+
+A política de movimento tem 8.090 parâmetros. Os 1.910 restantes são do codificador PCA (10 → 8), do preditor condicionado à ação (10 → 95 → 8) e da avaliação linear. O experimento se inspira na JEPA. O codificador é ajustado antes do preditor e fica fixo. Dois futuros sintéticos por estado simulam continuar a luta ou buscar uma peça. O modelo aprende a prever a representação do futuro. Uma função de valor orienta a escolha e as regras de segurança limitam duelos, reservas e interrupções. Não há aprendizado durante a partida.
+
+- Rode `node teste-fusao.mjs` nesta pasta com Node 24. O teste cobre as duas regiões, a Vila, as cinco etapas, interrupções, reserva exclusiva, restauração da vida e o limite.
+- Rode `python treinar.py` com NumPy e scikit-learn para gerar `pesos-fusao.js`. São 40 mil exemplos de imitação e 32 mil pares de futuros para treino, com 5 mil e 4 mil casos de validação, respectivamente.
+- A versão anterior continua em `tatica.js` e `pesos.js` para comparação. O código de combate usa `mente.js`. A política anterior pode ser testada com `node teste-tatica.mjs`.

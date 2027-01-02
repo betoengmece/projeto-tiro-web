@@ -1,3 +1,4 @@
+import {drawParts,drawJobs} from './oficina-visual.js'
 import {defense,energy,loot,nextRepair,pulse,replace} from './gear.js?v=patio'
 import {prepare,landscape,collide,mapView,bounds,terrain,openGate,addArt,addPlace,swapArt} from './world.js?v=prologo'
 import {flame} from './fire.js?v=piloto'
@@ -5,7 +6,7 @@ import {LIFE,water as waterJet,frost,flake,stain,cluster,blaze,smoke,slick,pull}
 import {MODULES,modules,lights,assemble,scatter,pieces,docking,arc,FIT} from './encaixes.js?v=prologo'
 import {workshop} from './workshop.js?v=prologo'
 import {bake,glow,setText,quality} from './perf.js?v=estacao'
-import {enemies,worth} from './inimigos.js?v=rede10'
+import {enemies,worth} from './inimigos.js?v=fusao1'
 import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal,drawRack} from './estacao.js?v=prologo'
 import {inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,STATION_WEST,yard} from './patio.js?v=prologo'
 import {people,props,GOODS} from './gente.js?v=prologo'
@@ -16,8 +17,8 @@ import {watchers} from './vigias.js?v=prologo'
 import {inHome,H_START,LAMP,POWER,HRADIO,LEVER,H_GATE,CHECK,home,homeLayout,night,hideSpots,swap} from './casa.js?v=prologo'
 import {homeProps} from './casa3d.js?v=prologo'
 import {opening,card} from './abertura.js?v=prologo'
-import {war,inTown,T_ENTRY,T_EXIT,FAROL,WALL,BELL,TURRETS,TOWN_SIGN,ORDERS} from './guerra.js?v=rede10'
-import {album,battlefield,townProps,townLayout} from './vila.js?v=vila'
+import {war,inTown,T_ENTRY,T_EXIT,FAROL,WALL,BELL,TURRETS,TOWN_SIGN,ORDERS} from './guerra.js?v=fusao1'
+import {album,battlefield,townProps,townLayout} from './vila.js?v=fusao1'
 import * as T from './three.module.min.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
 const {sin,cos,PI,abs,min,max,sqrt,atan2}=Math,clamp=(x,a=0,b=1)=>max(a,min(x,b)),ease=a=>(a=clamp(a))*a*(3-2*a)
@@ -970,9 +971,10 @@ function stationTick(dt){
   for(const e of mob().burn(tip,axis,jetStats.reach,jetStats.dps,dt))fell(e)
   if(inYard(p.x)&&!yard.open&&!gateFire&&p.x-GATE.x<jetStats.reach+2&&p.x>GATE.x&&abs(p.z)<2.6&&axis.x<-.6&&t>expiry)say('Molhado demais: só a chama não pega. Falta combustível.',2)
  }
+ if(inYard(p.x))gateTick()
+ if(!near&&(mob().foes||foes.list).some(e=>e.alive&&e.job?.part&&Math.hypot(p.x-e.pos.x,p.z-e.pos.z)<8)){setText(hint,'Acerte a máquina para interromper a absorção');return}
  if(inTown(p.x)){setText(hint,near?near.label:townHint());return}
  if(inYard(p.x)){
-  gateTick()
   setText(hint,near?near.label:!story.met?'Procure quem acendeu a fogueira':!story.path?'Óleo na barricada, depois fogo':!story.crane?'Queime óleo embaixo do Guindaste':!story.radio?'Ouça o rádio do pátio':!story.told?'Conte à Jade o que ouviu':'Pátio concluído')
   return
  }
@@ -1091,6 +1093,7 @@ function labels(){
  fires()
  indicators()
  monsters()
+ if(p.x<-100)drawJobs(c,screen,S,t,mob().foes||foes.list)
  for(const f of floats){const u=(t-f.born)/1.1,[x,y]=screen(f);c.globalAlpha=1-u*u;c.font='900 '+Math.round(20+6*max(0,1-u*5))+'px Brasa,system-ui';c.textAlign='center';c.strokeStyle='#14100c';c.lineWidth=4;c.strokeText(f.text,x,y-u*34);c.fillStyle=f.color;c.fillText(f.text,x,y-u*34);c.globalAlpha=1}
  let o=drop.visible?drop:bot.visible?bot:null
  if(!o)return
@@ -1157,7 +1160,7 @@ function monsters(){
   if(!e.alive)continue
   let [x,y]=screen(e.pos)
   if(x<-60||x>W+60||y<0||y>H+80)continue
-  glow(back,x,y,e.k.r*S,e.k.r*S*.45,'#111518b0')
+  glow(back,x,y,e.k.r*S*e.size,e.k.r*S*.45*e.size,'#111518b0')
   if(e.frozen>0){
    glow(c,x,y-S*.6,e.k.r*S*1.4,e.k.r*S*1.5,'#bdeeffb0');cluster(c,x,y,S,e.k.r*.95,min(1,(e.type==='guarda'?5:4)-e.frozen)*4>1?1:((e.type==='guarda'?5:4)-e.frozen)*4,e.k.r*9)
    c.strokeStyle='#fff';c.lineWidth=max(1,S*.025)
@@ -1174,11 +1177,11 @@ function monsters(){
   }
   if(e.lit>0)for(let i=0;i<3;i++)blaze(c,x+(i-1)*e.k.r*S*.6,y-S*(.3+.25*(i%2)),S*.7,t,i*3,.9,.8)
   if(e.state==='aim'){c.fillStyle='#ffdf5a';c.font='bold 22px Brasa,system-ui';c.textAlign='center';c.fillText('!',x,y-S*e.k.tall*.78-22)}
-  if(e.type!=='guarda'&&e.type!=='guindaste'&&e.hp===e.k.hp&&Math.hypot(e.pos.x-p.x,e.pos.z-p.z)>8)continue
-  const top=y-S*e.k.tall*.78-10
+  if(e.type!=='guarda'&&e.type!=='guindaste'&&e.hp===e.max&&!e.level&&Math.hypot(e.pos.x-p.x,e.pos.z-p.z)>8)continue
+  const top=max(28,y-S*e.k.tall*e.size*.78-10)
   c.fillStyle='#0a1928e8';c.fillRect(x-36,top-14,72,22)
   c.fillStyle='white';c.font='bold 11px Brasa,system-ui';c.textAlign='center';c.fillText(e.k.name,x,top-3)
-  c.fillStyle='#4c5158';c.fillRect(-30+x,top+1,60,4);c.fillStyle=e.hit?'#fff79d':e.k.bar;c.fillRect(x-30,top+1,60*max(0,e.hp/e.k.hp),4)
+  c.fillStyle='#4c5158';c.fillRect(-30+x,top+1,60,4);c.fillStyle=e.hit?'#fff79d':e.k.bar;c.fillRect(x-30,top+1,60*max(0,e.hp/e.max),4)
  }
 }
 const front=$('front').getContext('2d'),mapShade=$('mapShade')
@@ -1361,6 +1364,7 @@ function ground(){
  landscape(back,front,S,ox,oy,p,W,H,t)
  marks=marks.filter(o=>t-o.born<2.8)
  for(const o of marks){const [x,y]=screen(o);if(x>-99&&x<W+99&&y>-99&&y<H+99)stain(back,x,y,S,o.kind,t-o.born,o.x*7+o.z)}
+ if(playable()&&p.x<-100)drawParts(back,screen,S,t,mob().partsHeap)
  if(village&&inTown(p.x))village.field.actors(back,back,screen,S,t,p,false,W,H,glow)
  if(pro&&home.step>=3)watch.cones(back,screen,S,t)
  for(const o of pools){const [x,y]=screen(o);if(t>o.born&&x>-80&&x<W+80&&y>-60&&y<H+60)slick(back,x,y,S,t,o.x*5+o.z,min(1,(t-o.born)*5)*(o.lit?max(.3,1-(t-o.lit)/4.6):min(1,(16-t+o.born))))}
@@ -1545,10 +1549,10 @@ function software(canvas){
  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,W,H)
  for(let root of [player,pet,relic,bot,drop,...foes.list.map(e=>e.root),...folk.map(n=>n.root),...watch.roots].filter(o=>o.visible).sort((a,b)=>a.position.z-b.position.z)){
  origin=root.position;root.updateMatrixWorld(true);buf.data.fill(0);depth.fill(-100)
- root.traverseVisible(o=>{if(o.isMesh)model(o,dim/5.8)})
+ const factor=max(1,root.scale.x);root.traverseVisible(o=>{if(o.isMesh)model(o,dim/5.8/factor)})
  let [x,y]=screen({x:origin.x,z:origin.z})
  if(x<-200||x>W+200||y<-200||y>H+300)continue
- g.putImageData(buf,0,0);c.drawImage(f,x-2.9*S,y-3.132*S,5.8*S,5.8*S)
+ g.putImageData(buf,0,0);c.drawImage(f,x-2.9*S*factor,y-3.132*S*factor,5.8*S*factor,5.8*S*factor)
  }
  }}
 }
