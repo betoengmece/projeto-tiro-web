@@ -1,7 +1,8 @@
-import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=fx'
+import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=patio'
+import {YARD,inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,ART,yard,blockYard,yardFloor} from './patio.js?v=patio'
 const {sin,cos,min,max,abs,floor,ceil,PI,hypot}=Math
 export const X=54,Z=68
-export const bounds=x=>inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}
+export const bounds=x=>inYard(x)?YARD:inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}
 const zones=['Bosque das Antenas','Pátio das Máquinas','Estrada das Ruínas','Ferro-velho','Vale dos Pinheiros']
 const region=(x,z)=>z< -35?0:z>35?4:x< -14?1:x>14?3:2
 const bend=z=>5.4*sin(z*.072)-2.3*sin(z*.168)-.34
@@ -34,7 +35,7 @@ export function collide(p,size=.45){
  let x=p.x-o.x,z=(p.z-o.z)*1.25,d=hypot(x,z),padding=o.r+size
  if(d<padding){p.x=o.x+(d?x/d:1)*padding;p.z=o.z+(d?z/d:0)*padding/1.25}
  }
- if(inStation(p.x))blockCanal(p)
+ if(inStation(p.x))blockCanal(p);else if(inYard(p.x))blockYard(p)
  const e=bounds(p.x);p.x=max(e.x0,min(e.x1,p.x));p.z=max(e.z0,min(e.z1,p.z))
 }
 place(0,-3.84,-2.94,5.6)
@@ -117,6 +118,43 @@ for(let i=0;i<230;i++){
  if(abs(x-CANAL.x)<4.4||keep.some(a=>hypot(a.x-x,a.z-z)<(a===PUMP?4.2:2)))continue
  station(rand()<.62?4:7,x,z,.45+rand()*.8,false)
 }
+// Pátio de carga: paredes de contêineres, acampamento na entrada e a passagem bloqueada.
+seed=71993
+const quay=[Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,RADIO,Y_WEST,{x:-343,z:0}]
+function dock(x,z,w,art,obstacle=true,wreck,k=0,r){
+ if(obstacle&&!wreck&&art!==ART.stall&&art!==ART.bench&&art!==ART.radio&&quay.some(a=>hypot(a.x-x,a.z-z)<w*.36+2.2))return
+ place(k,x,z,w,rand()>.5&&art!==ART.stall&&art!==ART.bench&&art!==ART.gate&&art!==ART.radio,obstacle)
+ const o=all[all.length-1];o.art=art;o.wreck=wreck;if(r!==undefined)o.r=r;return o
+}
+const crate=()=>[ART.orange,ART.teal,ART.rust][floor(rand()*3)]
+for(let x=YARD.x0-4;x<=YARD.x1+4;x+=5)for(const z of [YARD.z0-2.5,YARD.z1+5])dock(x+rand(),z+rand(),6.2,crate())
+for(let z=YARD.z0;z<=YARD.z1+2;z+=4.6)for(const x of [YARD.x0-4,YARD.x1+4])dock(x+rand(),z,6,crate())
+for(let z=YARD.z0;z<=YARD.z1+2;z+=3.7)if(z<-4||z>9)dock(GATE.x+rand()*.8-.4,z,5.9,crate())
+// Ao sul da passagem, pilhas baixas: um contêiner ali esconderia a barricada.
+dock(GATE.x,-4.3,5.6,ART.rust);dock(GATE.x-.6,3.5,2.7,ART.tires);dock(GATE.x+.5,5,2.5,ART.crates);dock(GATE.x-.9,6.1,2.8,ART.tires);dock(GATE.x+.9,7,2.6,ART.tires)
+const gate=dock(GATE.x,.55,6.2,ART.gate,true,undefined,0,0)
+dock(JADE.x-.6,JADE.z-1.7,4.2,ART.bench,true,undefined,0,1);dock(TONHO.x-2.9,TONHO.z-.5,4.6,ART.stall,true,undefined,0,1.15)
+dock(RADIO.x,RADIO.z-1,3.6,ART.radio,true,undefined,0,.95)
+for(const [x,z] of [[-294,-9],[-306,9],[-322,-8],[-335,10],[-350,8]])dock(x,z,2.1,ART.lamp,true,undefined,0,.3)
+dock(-324,7,4.6,27,true,'y0',0);dock(-333,-11,4.2,28,true,'y1',1);dock(-347,13,4.8,27,true,'y2',0);dock(-309,-13,3.9,28,true,'y3',1)
+for(let i=0;i<46;i++){
+ const x=YARD.x0+rand()*76,z=YARD.z0+rand()*60
+ if(abs(z)<5.5||abs(x-GATE.x)<4||around(x,z,5,5).some(o=>hypot(o.x-x,o.z-z)<4))continue
+ const a=[ART.tires,ART.crates,crate(),ART.crates,ART.tires,27,crate()][floor(rand()*7)];dock(x,z,a<34&&a>30?5.6:a===27?4.4:2.3+rand()*.8,a)
+}
+for(let i=0;i<150;i++){
+ const x=YARD.x0+rand()*76,z=YARD.z0+rand()*60
+ if(quay.some(a=>hypot(a.x-x,a.z-z)<2.6)||abs(x-GATE.x)<3&&abs(z)<4)continue
+ place(rand()<.5?4:7,x,z,.4+rand()*.7,rand()>.5,false)
+}
+clear(YARD_SIGN.x,YARD_SIGN.z,2.6)
+// A barricada some quando queima.
+export function openGate(){
+ if(yard.open)return
+ yard.open=true;const a=chunks.get(cell(floor(gate.x/chunk),floor(gate.z/chunk)));a.splice(a.indexOf(gate),1);all.splice(all.indexOf(gate),1);refresh()
+}
+// Imagens feitas pelo jogo (objetos do pátio). Chamar depois de prepare().
+export function addArt(list){sprites.push(...list);refresh()}
 export const terrain={all,around,bend,region,refresh}
 function bitmap(w,h=w){let e=document.createElement('canvas');e.width=w;e.height=h;return e.getContext('2d')}
 function load(url){return new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url})}
@@ -129,7 +167,7 @@ function tile(i,j){
  const n=648,h=468,c=bitmap(n,h)
  c.save();if(i%2){c.translate(n,0);c.scale(-1,1)}if(j%2){c.translate(0,h);c.scale(1,-1)}
  c.drawImage(meadow,0,0,n,h);c.restore()
- if(inStation(i*chunk))paving(c,i,j,n,h)
+ if(i*chunk<-100){paving(c,i,j,n,h);if(inYard(i*chunk))yardFloor(c,i,j,n,h)}
  else if(abs(i+.5)<1.55){
  for(let y=0;y<h;y++){
  let z=j*chunk+y*chunk/h
@@ -273,8 +311,8 @@ function prefetch(x0,x1,z0,z1){
 }
 export function landscape(back,front,S,ox,oy,p,W,H,t){
  const row=S*.72,x0=-ox/S,z0=-oy/row,x1=x0+W/S,z1=z0+H/row
- let section=inStation(p.x)?5:region(p.x,p.z)
- if(section!==name){title.textContent=zones[section]||'Estação de Bombeamento';number.textContent='ROTA 07   /   '+['NORTE','OESTE','CENTRO','LESTE','SUL','CANAL'][section];name=section}
+ let section=inYard(p.x)?6:inStation(p.x)?5:region(p.x,p.z)
+ if(section!==name){title.textContent=zones[section]||['Estação de Bombeamento','Pátio de Carga'][section-5];number.textContent='ROTA 07   /   '+['NORTE','OESTE','CENTRO','LESTE','SUL','CANAL','PÁTIO'][section];name=section}
  if(tilesVersion!==version){tiles.clear();tilesVersion=version}
  for(let j=floor(z0/chunk);j<=floor(z1/chunk);j++)for(let i=floor(x0/chunk);i<=floor(x1/chunk);i++){
  let x=ox+i*chunk*S,y=oy+j*chunk*row
@@ -298,10 +336,11 @@ export function landscape(back,front,S,ox,oy,p,W,H,t){
 export function mapView(c,p){
  const w=c.canvas.width,h=c.canvas.height
  c.save();c.scale(w/300,h/378);c.fillStyle='#173e39';c.fillRect(0,0,300,378)
+ if(inYard(p.x)){yardMap(c,p);c.restore();return}
  if(inStation(p.x)){stationMap(c,p);c.restore();return}
  c.translate(150,189);c.scale(2.7,2.7)
  for(let o of all){
- if(inStation(o.x))continue
+ if(o.x<-100)continue
  c.fillStyle=[0,1,3,6,8].includes(o.k)?'#bb865198':'#639556b0'
  c.beginPath();c.arc(o.x,o.z,o.w*.48,0,PI*2);c.fill()
  }
@@ -311,6 +350,15 @@ export function mapView(c,p){
  zones.forEach((n,i)=>c.fillText(n,[150,74,150,235,150][i],[43,139,215,139,338][i]))
  let x=150+p.x*2.7,y=189+p.z*2.7
  c.beginPath();c.arc(x,y,7,0,PI*2);c.fillStyle='#ff5522';c.strokeStyle='#fff';c.lineWidth=3;c.fill();c.stroke();c.restore()
+}
+function yardMap(c,p){
+ const mx=x=>150+(x+322)*3.5,mz=z=>189+z*3.5
+ c.fillStyle='#3a444c';c.fillRect(mx(YARD.x0),mz(YARD.z0),76*3.5,60*3.5)
+ for(const o of all)if(inYard(o.x)&&o.r){c.fillStyle=o.art===ART.orange?'#c8703a':o.art===ART.teal?'#3f8a90':'#a08a6a';c.beginPath();c.arc(mx(o.x),mz(o.z),o.w*1.2,0,PI*2);c.fill()}
+ c.fillStyle=yard.open?'#70ffb0':'#ff6a4a';c.fillRect(mx(GATE.x)-4,mz(-GATE.half),8,GATE.half*7)
+ c.font='bold 13px system-ui';c.textAlign='center';c.fillStyle='#fff8dc';c.shadowBlur=4;c.shadowColor='#000'
+ c.fillText('Pátio de Carga',150,40);c.fillText('Jade',mx(JADE.x),mz(JADE.z)-9);c.fillText('Seu Tonho',mx(TONHO.x),mz(TONHO.z)+17);c.fillText('Rádio',mx(RADIO.x),mz(RADIO.z)-9);c.textAlign='right';c.fillText(yard.open?'Passagem':'Bloqueio',mx(GATE.x)-9,mz(0)+5);c.textAlign='center'
+ c.beginPath();c.arc(mx(p.x),mz(p.z),7,0,PI*2);c.fillStyle='#ff5522';c.strokeStyle='#fff';c.lineWidth=3;c.fill();c.stroke()
 }
 function stationMap(c,p){
  const mx=x=>150+(x+200)*3.4,mz=z=>189+z*3.4

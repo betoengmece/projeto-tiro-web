@@ -10,7 +10,7 @@ Este guia separa o que já dá para jogar, as decisões de história e as propos
 
 | Estado | Conteúdo |
 | --- | --- |
-| Jogável | Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. Missão O fio emendado. Estação de bombeamento com bomba de água, unidade de frio, travessia no gelo, quatro tipos de monstro e registro de emergência. |
+| Jogável | Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. Missão O fio emendado. Estação de bombeamento com bomba de água, unidade de frio, travessia no gelo, quatro tipos de monstro e registro de emergência. Pátio de carga com Jade e Seu Tonho, loja, óleo inflamável, três monstros novos e o rádio das 3h07. Vida, defesa e sucata. |
 | Direção definida | Viagem para oeste, mapa vagamente inspirado nos EUA, peças com funções complementares, substituições corporais irreversíveis e uma missão no Vale do Silício. |
 | Em discussão | Regiões intermediárias, personagens secundários, custo das cirurgias, possibilidade de trocar um implante por outro, desfecho e modo online. |
 
@@ -24,7 +24,7 @@ A paisagem deve carregar parte da história. Mostre o que as pessoas fizeram dur
 
 ## Progressão da história
 
-O início, a direção da viagem e o destino estão definidos. Os nomes intermediários, as pistas e os encontros abaixo são propostas para orientar contribuições. As etapas 1 e 2 são jogáveis. Os textos, monstros e números da etapa 2 são a primeira versão e continuam como proposta.
+O início, a direção da viagem e o destino estão definidos. Os nomes intermediários, as pistas e os encontros abaixo são propostas para orientar contribuições. As etapas 1 a 3 são jogáveis. Os textos, monstros e números das etapas 2 e 3 são a primeira versão e continuam como proposta.
 
 | Etapa | O que o jogador faz | O que descobre e por que segue adiante |
 | --- | --- | --- |
@@ -50,8 +50,8 @@ Chega-se pela placa no extremo oeste da rota 07, depois de examinar o fio novo p
 
 Escolhas feitas nesta versão, abertas a mudança:
 
-- Não há barra de vida. Um golpe empurra o viajante e interrompe a ação por um instante.
-- O inventário mostra o herói em 3D, seis espaços e uma mochila de 15 casas. As peças são arrastadas entre eles.
+- Um golpe tira vida, empurra o viajante e interrompe a ação por um instante.
+- O inventário mostra o herói em 3D, seis espaços e uma mochila de 20 casas. As peças são arrastadas entre eles.
 - Bomba e frio não gastam fios, só têm tempo de recarga. Teclas Q e X, ou os botões na tela.
 - As travessias de gelo ficam salvas. A água sem congelar não.
 - Os monstros voltam a cada visita, menos a Comporta.
@@ -105,6 +105,8 @@ Na raiz do repositório, execute `python3 -m http.server 8000` e abra [o jogo lo
 | [estacao.js](estacao.js) | Posições da missão e da estação, canal, placas e terminal. |
 | [inimigos.js](inimigos.js) | Modelos e comportamento dos monstros da estação. |
 | [encaixes.js](encaixes.js) | Modelos dos módulos do corpo e animação que os conecta. |
+| [patio.js](patio.js) | Posições, bloqueio e pintura do chão do pátio. |
+| [gente.js](gente.js) | Personagens, objetos 3D do pátio, falas e mercadorias. |
 | [efeitos.js](efeitos.js) | Jatos de água e frio, poças, geada e cristais. |
 
 Faça uma mudança pequena por vez, limitada a esta pasta. Na proposta de alteração, descreva o que o jogador faz, qual pista ou habilidade recebe e como você testou. Marque ideias de roteiro como propostas até serem decididas. Atualize a tabela de estado quando algo se tornar jogável.
@@ -124,10 +126,10 @@ O terminal da estação entrega hoje todos os módulos, para avaliar como cada u
 | Módulo | Espaço | Estado |
 | --- | --- | --- |
 | Clarão | Cabeça | Só visual |
-| Frio / Blindagem | Corpo | Frio funciona. Blindagem só visual |
+| Frio / Blindagem | Corpo | Frio funciona. Blindagem reduz 30% do dano |
 | Bomba / Bobina | Braço esquerdo | Bomba funciona. Bobina só visual |
 | Pistão | Coxas | Só visual |
-| Óleo | Botas | Só visual |
+| Óleo | Botas | Funciona. Pode vir do terminal ou da Jade |
 
 - Cada módulo é uma entrada em `MODULES` e um modelo em `modules()`. Os pedaços criados com `piece(dx,dy,dz,…)` chegam daquela direção e se fecham na junta.
 - `gear.alt[espaço]` guarda o que está em uso: `false` é a peça comum, `true` o primeiro módulo e `2` o segundo.
@@ -140,3 +142,28 @@ O terminal da estação entrega hoje todos os módulos, para avaliar como cada u
 - Um toque seleciona e mostra o botão Equipar ou Guardar, que também serve ao teclado.
 - Arrastar um fio até o Brasa troca o primeiro fio rompido. O Brasa não sai do braço.
 - A ordem da mochila fica em `gear.bag`. Partidas antigas recebem a lista ao abrir o inventário.
+
+## Pátio de carga (primeira versão)
+
+Chega-se pela placa oeste da estação, depois de ler o registro. Depois da primeira visita, uma placa na rota 07 leva direto.
+
+1. Jade reconhece o chip e entrega o injetor de óleo.
+2. A barricada molhada só queima com óleo e chama.
+3. O Guindaste guarda o rádio. Ele quase não sente fogo, a não ser sobre óleo queimando.
+4. O rádio guarda o sinal das 3h07 e a mensagem de outro viajante. Jade explica e aponta a clínica da fronteira.
+
+| Monstro | Comportamento | Como lidar |
+| --- | --- | --- |
+| Ímã | Puxa o viajante e dá choque de perto. | Correr para longe ou queimar antes. Óleo no chão não o alcança. |
+| Empilhadeira | Avisa, avança e fica travada. | Desviar e atacar enquanto está travada. |
+| Guindaste | Marca um círculo e solta a garra. | Sair do círculo, espalhar óleo e acender. |
+
+**Propostas de história a confirmar:** os nomes Jade e Seu Tonho, as 3h07, o comando “voltar” vindo do oeste, e o viajante que trocou fio novo por comida, ligado ao fio da rota 07. As falas ficam em `script()`, em `gente.js`.
+
+### Vida, defesa e sucata
+
+- São 100 de vida. Cada peça comum reduz 6% do dano, e o Peitoral 10%. A Blindagem reduz 30% e os outros módulos 3%.
+- A vida volta devagar após 8 segundos sem golpe e rápido junto da fogueira. O kit recupera 50.
+- Ao cair, o viajante volta à entrada do lugar com a vida cheia e sem perder nada.
+- Monstros e carcaças dão sucata, o dinheiro do Seu Tonho. Preços em `GOODS`, recompensas em `worth` e danos em `harm`.
+- Na rota 07 nada tira vida por enquanto.

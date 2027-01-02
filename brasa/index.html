@@ -108,7 +108,7 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 @media(max-width:540px){header h1{font-size:15px}header small{font-size:10px;letter-spacing:1px}}
 @media(max-height:540px){#shop{margin:10px 0}#charge{top:70px}#extract{bottom:28%}}
 </style>
-<div id=charge hidden><span id=amps></span><div id=bars><i></i><i></i><i></i><i></i></div></div>
+<div id=charge hidden><div id=life><i id=lifeBar></i><b id=lifeText></b></div><span id=amps></span><div id=bars><i></i><i></i><i></i><i></i></div><span id=coins></span></div>
 <button id=extract hidden>Extrair peças</button>
 <button id=water class=tool hidden aria-label="Bomba de água">Água</button><button id=ice class=tool hidden aria-label="Unidade de frio">Frio</button>
 <style>
@@ -136,7 +136,7 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 #mods b{font-size:15px;color:#e2f7fb}#mods span{font-size:11px}#mods em{font-style:normal;font-size:11px;color:#7ff0ff}
 #mods .ok{border:1px solid #70ffb0;background:#0f3a2a}#mods .ok em{color:#70ffb0}
 #mods .busy{border:1px solid #ffbe52;background:#3a2c12}#mods .busy em{color:#ffbe52}
-.fitting :is(#stick,#fire,.tool,#pack,#atlas,#charge,#extract){opacity:0;pointer-events:none}
+#talk [hidden]{display:none}.fitting :is(#stick,#fire,.tool,#pack,#atlas,#charge,#extract){opacity:0;pointer-events:none}
 #term{overflow:auto}#term,#term *{touch-action:pan-y}
 #termLog{height:38px;margin:0 0 10px;font-size:12px;line-height:1.55;color:#9fe9f5;white-space:pre-wrap;overflow:hidden}
 .prog{height:10px;border:1px solid #3d8794;border-radius:6px;overflow:hidden}
@@ -145,9 +145,47 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 #termGo{width:100%;padding:13px;border-radius:10px;background:#12606f;font-weight:800;box-shadow:none}
 #termGo:disabled{opacity:.55}
 </style>
+<button id=oil class=tool hidden aria-label="Espalhar óleo">Óleo</button><button id=heal hidden aria-label="Usar kit de reparo">✚ <span id=kitN></span></button>
+<div id=wound></div>
+<div id=talk hidden><section role=dialog aria-label="Conversa">
+<div id=who><canvas id=face></canvas><div><b id=whoName></b><span id=whoJob></span></div><button id=talkX aria-label="Fechar a conversa">×</button></div>
+<p id=words aria-live=polite></p>
+<div id=market hidden><div class=row><span id=deal></span><b id=purse></b></div><div id=goods></div></div>
+<div id=picks></div>
+</section></div>
+<style>
+#life{position:relative;height:17px;border-radius:5px;background:#3a1512;border:1px solid #000a;overflow:hidden;margin-bottom:5px;min-width:112px}
+#lifeBar{position:absolute;inset:0;width:100%;transition:width .2s}#lifeText{position:relative;display:block;text-align:center;font:800 12px/16px system-ui;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+#coins{display:block;margin-top:5px;color:#ffd68a}
+#vitals{font:700 12px system-ui;color:#ffb9a8;white-space:pre;margin-top:3px}
+#oil{right:calc(7% + 8px);bottom:calc(max(6%,env(safe-area-inset-bottom)) + 178px);background:#5a3514;border:2px solid #e0a050;color:#ffe2b4}
+#heal{position:fixed;left:calc(4% + 142px);top:calc(max(22px,env(safe-area-inset-top)) + 55px);z-index:4;padding:8px 12px;border-radius:12px;background:#17553a;border:1px solid #7dffb0;color:#d8ffe8;font-size:15px;gap:5px}
+#wound{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(ellipse,#ff200000 45%,#c8140aa8);transition:background .5s}
+#wound.down{background:#0a0508d8;z-index:5}#wound.down:after{content:'Você caiu';position:absolute;inset:0;display:grid;place-items:center;font:900 34px system-ui;color:#ffb9a8}
+.fitting :is(#oil,#heal),.fitting #heal{opacity:0;pointer-events:none}
+#talk{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px max(14px,env(safe-area-inset-bottom));background:linear-gradient(#0000 25%,#060b10c8 70%)}
+#talk section{width:min(560px,100%);border-radius:18px;border:1px solid var(--hue);background:linear-gradient(150deg,#2d383d,#121a1f 65%);box-shadow:0 18px 60px #000b;padding:14px}
+#talk,#talk *{touch-action:pan-y}
+#who{display:flex;align-items:flex-end;gap:12px;margin-top:-74px}
+#talk #face{position:static;inset:auto;flex:none;width:128px;height:128px;border-radius:16px;border:2px solid var(--hue);background:radial-gradient(circle at 50% 35%,#56676c,#1a2429 75%)}
+#who>div{flex:1;padding-bottom:5px}#whoName{display:block;font-size:20px;color:var(--hue)}#whoJob{font-size:13px;color:#b7c6ca}
+#talkX{width:38px;height:38px;border-radius:12px;font-size:22px;box-shadow:none;margin-bottom:8px}
+#words{min-height:104px;margin:12px 2px;font-size:16.5px;line-height:1.5;font-weight:500;color:#f2f5f1}
+#picks{display:flex;flex-wrap:wrap;gap:8px}#picks button{flex:1 1 auto;padding:12px 14px;border-radius:12px;box-shadow:none;border-color:#5b6d74}
+#picks .go{background:#58321a;border-color:#ffa642;color:#ffdf9f}
+#market{margin:12px 0}#deal{font-size:13.5px;color:#c6d3d6;flex:1;min-height:36px}#purse{color:#ffd68a;white-space:nowrap}
+#market .row{display:flex;gap:10px;align-items:center}
+#goods{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+#goods button{display:grid;justify-items:center;gap:1px;padding:5px 4px 7px;border-radius:11px;box-shadow:none;border:1px solid #6f6142;background:radial-gradient(circle at 50% 30%,#47555a,#151e22 80%);position:relative}
+#goods img{width:62px;height:62px;object-fit:contain;filter:drop-shadow(0 3px 3px #0009)}#goods b{font-size:12.5px;line-height:1.15;text-align:center}#goods small{display:block;font:600 10.5px system-ui;letter-spacing:0;color:#9fb0b5}
+#goods em{position:absolute;right:5px;top:5px;font:800 13px system-ui;background:#ffbe52;color:#2a1a05;border-radius:7px;padding:2px 7px}
+#goods .poor{opacity:.55}#goods .poor em{background:#7b4a42;color:#ffd9d2}
+@media(max-height:540px){#who{margin-top:0}#talk #face{width:84px;height:84px}#words{min-height:52px;margin:8px 2px}#goods{grid-template-columns:repeat(5,1fr)}#talk section{max-height:100%;overflow:auto}#heal{top:70px}}
+#shop #bag button{aspect-ratio:1.16}
+</style>
 <div id=notice hidden></div>
 <div id=modal hidden><section id=shop role=dialog aria-label="Inventário">
-<div class=row><h2>Inventário</h2><button id=close aria-label="Voltar ao jogo">×</button></div>
+<div class=row><div><h2>Inventário</h2><div id=vitals></div></div><button id=close aria-label="Voltar ao jogo">×</button></div>
 <div id=loadout>
 <div id=body3d><canvas id=doll></canvas><div id=slotsL class=slots></div><div id=slotsR class=slots></div></div>
 <div id=pouch><div id=gearNote></div><div id=bag></div></div>
@@ -204,4 +242,4 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 #mods img{grid-row:1/4;width:44px;height:44px;object-fit:contain;align-self:center}
 @media(max-height:540px) and (min-width:620px){#shop{width:min(760px,100%)}#loadout{display:grid;grid-template-columns:1fr 1fr;gap:12px}#body3d{height:calc(100vh - 110px);min-height:215px}#bag{gap:4px}#shop #bag button{aspect-ratio:1.25}}
 </style>
-<script type=module src="brasa.js?v=inv"></script></html>
+<script type=module src="brasa.js?v=patio"></script></html>

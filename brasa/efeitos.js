@@ -156,3 +156,63 @@ export function cluster(c,x,y,S,r,grown,seed){
   crystal(c,px,py,S*(.24+.34*abs(sin(i*5+seed)))*grown,S*.085,cos(a)*.45)
  }
 }
+
+// Língua de base larga: nasce cheia no chão e afina no alto.
+function tongue(c,j,t,end,radius,off,color){
+ for(let i=0;i<=22;i++){
+  const u=i/22,z=u*7-t*9+j*5,a=off*(1-u*.75)+u*(.16*sin(z)+.08*sin(z*2.1+j))
+  const w=radius*Math.pow(1-u,.75)*(.72+.55*sin(min(1,u*1.5+.12)*PI))*(.9+.12*sin(z*1.7))*min(1,Math.sqrt(u*7))
+  edgeF[i]=u*end+off*off*.5-.06;edgeA[i]=a+w;edgeB[i]=a-w
+ }
+ c.beginPath();for(let i=0;i<=22;i++)c.lineTo(edgeF[i],edgeA[i]);for(let i=22;i>=0;i--)c.lineTo(edgeF[i],edgeB[i])
+ c.closePath();c.fillStyle=color;c.fill()
+}
+// Labareda que sobe do chão: fogueira, óleo e barricada.
+export function blaze(c,x,y,S,t,seed,k=1,wide=1){
+ if(k<=0)return
+ c.save()
+ c.globalCompositeOperation='lighter';c.globalAlpha=min(1,k)*.8
+ c.save();c.translate(x,y);c.scale(1,.5);orb(c,0,0,S*1.5*wide,'#ff7a1c70','#ff5a0000');c.restore()
+ c.globalCompositeOperation='source-over';c.globalAlpha=min(1,k*1.5)
+ c.save();c.translate(x,y+S*.08);c.rotate(-PI/2);c.scale(S*1.45*k,S*.95*wide*(.6+.4*k))
+ for(const [n,color] of ['#d8290ae0','#ff6611','#ffb019','#fff07a','#fffce6'].entries()){
+  const h=1-n*.17
+  for(let j=0;j<5;j++){
+   const off=(j-2)*.21*(1-n*.1),tall=(.62+.38*abs(cos(j-2+seed*.3)))*(.86+.2*sin(t*(7+j)+j*2+seed))
+   tongue(c,j+seed,t,tall*h,.24*h,off,color)
+  }
+  // Pontas soltas que se desprendem.
+  if(n<3)for(let j=0;j<3;j++){const u=(t*(1.3+j*.2)+j*.37+seed*.2)%1;c.globalAlpha=min(1,k*1.5)*(1-u);c.beginPath();c.ellipse(.55+u*.75,(j-1)*.24+.12*sin(t*6+j),.12*(1-u)*h,.06*(1-u)*h,0,0,7);c.fillStyle=color;c.fill();c.globalAlpha=min(1,k*1.5)}
+ }
+ c.restore()
+ for(let i=0;i<12;i++){
+  const u=(t*(.55+.2*sin(i))+i*.618+seed)%1
+  c.globalAlpha=k*(1-u);c.fillStyle=i%3?'#ffc42a':'#ff6015';c.beginPath();c.arc(x+sin(i*9+t*2)*S*.5*wide*(.4+u),y-S*k*(.3+1.9*u),S*(.03-.018*u),0,7);c.fill()
+ }
+ c.restore()
+}
+// Fumaça escura que sobe de um incêndio.
+export function smoke(c,x,y,S,t,seed,k=1){
+ c.save()
+ for(let i=0;i<9;i++){const u=(t*.34+i/9+seed)%1;c.globalAlpha=k*.5*sin(u*PI);orb(c,x+sin(i*5+t+u*3)*S*.5*(u+.3),y-S*(1+3*u),S*(.3+.75*u),'#25211fd0','#25211f00')}
+ c.restore()
+}
+// Poça de óleo com reflexo; vai no canvas do chão.
+export function slick(c,x,y,S,t,seed,k=1){
+ if(k<=0)return
+ c.save();c.globalAlpha=min(1,k);c.translate(x,y);c.scale(1,.6)
+ const R=S*.95*min(1,k*1.2)
+ c.beginPath();for(let i=0;i<=24;i++){const a=i*PI/12,r=R*(.82+.13*sin(a*3+seed)+.08*sin(a*5+seed*2));c.lineTo(cos(a)*r,sin(a)*r)}c.closePath()
+ const g=c.createRadialGradient(-R*.3,-R*.3,0,0,0,R);g.addColorStop(0,'#4a3820');g.addColorStop(.5,'#1a130d');g.addColorStop(1,'#0c0907');c.fillStyle=g;c.fill();c.strokeStyle='#6d5230';c.lineWidth=max(1,S*.03);c.stroke()
+ c.lineWidth=S*.05;for(const [i,col] of ['#b06ad060','#4ab0d060','#d0b04a70'].entries()){c.strokeStyle=col;c.beginPath();c.arc(-R*.12,-R*.1,R*(.25+i*.13+.02*sin(t*2+i)),2.6+.3*sin(t+seed),4.7);c.stroke()}
+ c.restore()
+}
+// Linhas de força do Ímã.
+export function pull(c,a,b,S,t){
+ c.save();c.lineCap='round'
+ for(let i=0;i<5;i++){
+  const u=(t*1.7+i/5)%1,v=1-u,x=a[0]+(b[0]-a[0])*v,y=a[1]+(b[1]-a[1])*v,r=S*(.22+.5*v),g=atan2(b[1]-a[1],b[0]-a[0])
+  c.globalAlpha=sin(u*PI)*.85;c.strokeStyle=i%2?'#ff8d98':'#bfe6ff';c.lineWidth=max(1.2,S*.045);c.beginPath();c.ellipse(x,y,r*.4,r,g,-1.25,1.25);c.stroke()
+ }
+ c.restore()
+}

@@ -1,16 +1,16 @@
 // Módulos eletrônicos: modelos presos às juntas do herói e a animação que os conecta.
 // Cada módulo é feito de pedaços (grupos) que chegam separados e se fecham na junta.
 import * as T from './three.module.min.js'
-import {soft} from './inimigos.js?v=peca'
+import {soft} from './inimigos.js?v=patio'
 const {sin,cos,PI,min,max,abs}=Math
 const ring=new T.TorusGeometry(1,.13,8,26),arch=new T.TorusGeometry(1,.055,8,26,PI),can=new T.CapsuleGeometry(1,1.6,6,16),cyl=new T.CylinderGeometry(1,1,2,20),cone=new T.CylinderGeometry(.62,1,2,18)
 // slot: espaço do corpo. alt: valor salvo em gear.alt. live: já tem função no jogo.
 export const MODULES=[
  {key:'flash',slot:0,alt:true,name:'Clarão',what:'luz que cega sensores',file:'clarao.fw',place:'Cabeça',color:'#fff0a0',turn:.25},
- {key:'armor',slot:2,alt:2,name:'Blindagem',what:'segura os golpes',file:'blindagem.fw',place:'Corpo',color:'#ffb45a',turn:.3},
+ {key:'armor',slot:2,alt:2,name:'Blindagem',what:'reduz 30% do dano',file:'blindagem.fw',place:'Corpo',color:'#ffb45a',turn:.3,live:true},
  {key:'coil',slot:3,alt:2,name:'Bobina',what:'descarga elétrica',file:'bobina.fw',place:'Braço esquerdo',color:'#c79bff',turn:-.75},
  {key:'piston',slot:4,alt:true,name:'Pistão',what:'golpe de impacto',file:'pistao.fw',place:'Coxas',color:'#ffd24a',turn:-.85},
- {key:'oil',slot:5,alt:true,name:'Óleo',what:'rastro inflamável',file:'oleo.fw',place:'Botas',color:'#ffa02e',turn:-.7},
+ {key:'oil',slot:5,alt:true,name:'Óleo',what:'espalha óleo que pega fogo',file:'oleo.fw',place:'Botas',color:'#ffa02e',turn:-.7,live:true},
  {key:'cold',slot:2,alt:true,name:'Frio',what:'congela o molhado',file:'frio.fw',place:'Corpo',color:'#bff2ff',turn:2.5,live:true},
  {key:'pump',slot:3,alt:true,name:'Bomba',what:'jato de água',file:'bomba.fw',place:'Braço esquerdo',color:'#55c8ff',turn:-.75,live:true}
 ]

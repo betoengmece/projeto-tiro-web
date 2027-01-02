@@ -7,7 +7,7 @@ export const ENTRY={x:-168,z:0},RETURN={x:-165,z:-4},ROAD_BACK={x:-45.5,z:1}
 export const PUMP={x:-175,z:-6},COLD={x:-176,z:7}
 export const CANAL={x:-198,half:2.6,span:1.5}
 export const LOG={x:-226,z:-5},WEST_SIGN={x:-233,z:4}
-export const inStation=x=>x<-100
+export const inStation=x=>x<-100&&x>-262
 // Posições dos pontos de gelo já feitos. A água dura só até o jogo ser recarregado.
 export const canal={bridges:[],water:new Map()}
 const slot=z=>Math.round(z/2)*2

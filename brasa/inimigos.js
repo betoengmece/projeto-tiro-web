@@ -1,14 +1,21 @@
 // Monstros da estação: modelos, comportamento e reação à água, ao gelo e ao fogo.
 import * as T from './three.module.min.js'
-import {collide} from './world.js?v=peca'
+import {collide} from './world.js?v=patio'
+import {inYard,yard,GATE} from './patio.js?v=patio'
 const {sin,cos,hypot,atan2,max,min,abs}=Math
 export const kinds={
  aranha:{name:'Tecelã',hp:45,r:.55,speed:3.3,sight:9,bar:'#ff7752',tall:1.3},
  rolo:{name:'Rolo',hp:170,r:1,speed:1.1,sight:11,bar:'#ffb12e',tall:2},
  regador:{name:'Borrifador',hp:90,r:.7,speed:1.5,sight:10,bar:'#59c6ff',tall:2.2},
- guarda:{name:'Comporta',hp:260,r:1.25,speed:1.15,sight:11,bar:'#c78bff',tall:3}
+ guarda:{name:'Comporta',hp:260,r:1.25,speed:1.15,sight:11,bar:'#c78bff',tall:3},
+ ima:{name:'Ímã',hp:85,r:.7,speed:1.7,sight:10,bar:'#ff6d7a',tall:2.6},
+ empilhadeira:{name:'Empilhadeira',hp:150,r:1,speed:1.3,sight:12,bar:'#ffd24a',tall:2.2},
+ guindaste:{name:'Guindaste',hp:420,r:1.5,speed:1,sight:13,bar:'#ff8f4a',tall:4.4}
 }
-const spawns=[['aranha',-184,3],['aranha',-186,-7],['regador',-183,-17],['rolo',-190,13],['aranha',-209,-6],['aranha',-211,4],['regador',-214,-14],['guarda',-222,0]]
+const spawns=[['aranha',-184,3],['aranha',-186,-7],['regador',-183,-17],['rolo',-190,13],['aranha',-209,-6],['aranha',-211,4],['regador',-214,-14],['guarda',-222,0],
+ ['ima',-322,-3],['aranha',-323,3.5],['empilhadeira',-329,1],['ima',-333,6],['empilhadeira',-336,-7],['aranha',-334,-3],['guindaste',-344,0]]
+// Dano de cada monstro e sucata que ele deixa.
+export const harm={aranha:8,rolo:18,regador:8,guarda:24,ima:10,empilhadeira:18,guindaste:28},worth={aranha:4,rolo:12,regador:8,guarda:40,ima:8,empilhadeira:12,guindaste:60}
 
 // Caixa de cantos arredondados e cabos: o que separa uma máquina de uma pilha de blocos.
 export const soft=new T.BoxGeometry(2,2,2,6,6,6)
@@ -23,7 +30,7 @@ export const soft=new T.BoxGeometry(2,2,2,6,6,6)
 }
 const STEEL=0x6b6f72,DARK=0x262a30,RUST=0x8d4a2a,RUST2=0x5e3322,YELLOW=0xc99b32,BONE=0xb9b3a2
 const tubes=new Map()
-function parts(kit){
+export function parts(kit){
  const {ell,block,band,group}=kit
  const pad=(p,c,x,y,z,a,b,d)=>ell(p,c,x,y,z,a,b,d,soft)
  function cable(p,c,pts,r=.045){
@@ -130,6 +137,75 @@ const builders={
  }
 }
 
+Object.assign(builders,{
+ ima(g,k){
+  const {ell,band,group,pad,cable,rivets,rust,eye}=k
+  const body=group(g,0,1.55,0),mag=group(body,0,-.08,.3),rot=[]
+  ell(body,0x59626a,0,.12,-.1,.46,.4,.46);ell(body,0x7c868c,0,.27,-.1,.41,.3,.41);band(body,DARK,.02,.475,.04).position.z=-.1;pad(body,YELLOW,0,.5,-.12,.2,.07,.24)
+  eye(body,0xff4a5c,0,.2,.34,.13,.1);ell(body,DARK,0,.36,.3,.2,.045,.06)
+  // Ferradura de polos vermelhos com pontas de aço.
+  const arc=ell(mag,0xc8323c,0,-.18,.1,.46,.46,.7,new T.TorusGeometry(1,.3,12,22,Math.PI));arc.rotation.x=.25
+  for(const i of [-1,1]){pad(mag,0xc8323c,i*.46,-.36,.14,.14,.2,.16);pad(mag,0xd6dde0,i*.46,-.62,.2,.145,.12,.165);ell(mag,i<0?0xb5432c:0x2f7077,i*.46,-.28,.3,.15,.05,.06)}
+  for(let j=0;j<4;j++)for(const i of [-1,1]){const q=band(mag,0xc8713a,0,.19,.02);q.position.set(i*(.44-.03*j),-.1+j*.075,.11)}
+  for(const i of [-1,1]){
+   cable(body,STEEL,[[i*.35,.2,-.1],[i*.6,.42,-.12],[i*.78,.44,-.12]],.055);const r=group(body,i*.82,.56,-.12);rot.push(r);ell(r,DARK,0,-.05,0,.09,.11,.09)
+   for(let n=0;n<3;n++){const b=group(r);b.rotation.y=n*2.094;pad(b,0x9fa8ad,.2,0,0,.19,.02,.055)}
+   band(r,YELLOW,-.02,.4,.012);cable(body,i<0?0xb5432c:0x2f7077,[[i*.2,-.2,-.35],[i*.28,-.6,-.45],[i*.1,-.85,-.32]],.035)
+  }
+  rivets(body,[[-.3,.42,.16],[.3,.42,.16],[-.38,.1,.2],[.38,.1,.2]]);rust(body,[[.28,.3,-.32,.14,.12,.12],[-.34,.12,-.3,.1,.14,.13]])
+  return (e,t)=>{body.position.y=1.55+.1*sin(t*3+e.home.x);body.rotation.x=e.state==='pull'?.28:.06;body.rotation.z=.07*sin(t*2+e.home.z);rot.forEach((r,i)=>r.rotation.y=t*(i?31:-31));mag.scale.setScalar(e.state==='pull'?1+.05*sin(t*40):1)}
+ },
+ empilhadeira(g,k){
+  const {ell,block,band,group,pad,cable,rivets,rust,stripes,eye}=k
+  const body=group(g),fork=group(body,0,.16,.92),wheels=[]
+  pad(body,YELLOW,0,.62,-.25,.58,.34,.72);pad(body,0xa87c28,0,.92,-.62,.55,.3,.36);pad(body,DARK,0,.38,-.2,.5,.12,.78);pad(body,0x3b3f45,0,.66,-1,.5,.3,.12);stripes(body,0,.66,-1.13,5,.18)
+  for(const i of [-1,1]){
+   for(const [z,r] of [[.32,.33],[-.72,.27]]){const w=group(body,i*.62,r,z);w.rotation.z=Math.PI/2;wheels.push(w);band(w,0x222428,0,r,.13);band(w,0xa9a08c,i*-.02,r*.5,.145);for(let n=0;n<5;n++)ell(w,0x55595c,cos(n*1.257)*r*.3,i*-.14,sin(n*1.257)*r*.3,.03)}
+   cable(body,DARK,[[i*.46,.9,.3],[i*.45,1.7,.18],[i*.42,1.86,-.1],[i*.42,1.84,-.6],[i*.46,1.1,-.78]],.055)
+   pad(body,STEEL,i*.27,1.05,.62,.06,1,.07);pad(body,0x3b3f45,i*.27,1.05,.7,.03,.95,.03)
+   pad(fork,0x9fa8ad,i*.27,-.06,.5,.085,.03,.6);pad(fork,0x9fa8ad,i*.27,.14,-.06,.085,.24,.04);ell(fork,RUST,i*.27,-.05,.95,.06,.025,.13)
+  }
+  for(let i=-1;i<=1;i++)pad(body,DARK,i*.28,1.9,-.28,.05,.025,.42);pad(body,STEEL,0,1.9,.14,.45,.035,.05);pad(body,STEEL,0,2,.62,.34,.06,.07);pad(body,STEEL,0,.55,.62,.34,.05,.06)
+  pad(fork,STEEL,0,.3,-.06,.42,.05,.04);pad(fork,STEEL,0,.06,-.06,.42,.05,.04)
+  // Cabeça de robô onde ficaria o motorista.
+  pad(body,0x59626a,0,1.38,-.22,.27,.22,.24);pad(body,DARK,0,1.4,.02,.22,.1,.03);eye(body,0xffb02e,-.1,1.4,.06,.055);eye(body,0xffb02e,.1,1.4,.06,.055);ell(body,0xff4128,0,1.66,-.22,.07,.08,.07)
+  cable(body,0xb5432c,[[.2,1.25,-.4],[.38,1.1,-.5],[.3,.95,-.35]],.035);band(body,RUST2,1.35,.07,.35).position.set(-.4,1.35,-.85)
+  rivets(body,[[-.5,.85,.3],[.5,.85,.3],[-.55,.62,-.3],[.55,.62,-.3]]);rust(body,[[.5,.7,-.5,.1,.14,.18],[-.4,1.1,-.6,.16,.12,.14],[.2,.98,.1,.17,.04,.12]])
+  return (e,t)=>{wheels.forEach(w=>w.rotation.x+=e.moving*(e.state==='charge'?.5:.12));fork.position.y=e.state==='aim'?.16+.25*(1-e.timer):e.state==='charge'?.34:.16;body.rotation.x=e.state==='charge'?.06:0;body.position.x=e.state==='aim'?.05*sin(t*60):0;body.rotation.z=e.state==='stuck'?.05*sin(t*22):0}
+ },
+ guindaste(g,k){
+  const {ell,block,band,group,pad,cable,rivets,rust,stripes,eye}=k
+  const body=group(g),cab=group(body,0,.95,0),rope=group(body),claw=group(rope),fingers=[]
+  for(const i of [-1,1]){
+   pad(body,0x25282c,i*.95,.42,0,.3,.42,1.35);pad(body,STEEL,i*1.16,.44,0,.1,.2,1.05)
+   for(let n=-3;n<=3;n++){const w=band(body,0x7c7466,0,.17,.05);w.position.set(i*1.25,.4,n*.33);w.rotation.z=Math.PI/2;pad(body,0x3a3e42,i*.95,.84,n*.36,.31,.04,.11)}
+  }
+  pad(body,0x3b3f45,0,.55,0,.75,.28,1);band(body,STEEL,.86,.72,.09)
+  pad(cab,0xc2602c,0,.55,-.35,.9,.5,.85);pad(cab,0x8d3f1d,0,1.02,-.55,.8,.12,.6);pad(cab,0x3b3f45,0,.5,-1.25,.82,.42,.22);stripes(cab,0,.5,-1.48,7,.22)
+  // Cabine com o olho do guindaste.
+  pad(cab,0xd8722f,-.5,.95,.35,.42,.52,.45);pad(cab,DARK,-.5,1.05,.78,.34,.3,.05);eye(cab,0xff5a22,-.5,1.05,.86,.2,.13);ell(cab,0xfff0a0,-.5,1.05,.91,.07,.07,.03);pad(cab,YELLOW,-.5,1.5,.35,.44,.06,.48);ell(cab,0xff3a2a,-.5,1.64,.2,.11,.13,.11)
+  for(let n=0;n<4;n++)block(cab,DARK,.55,.35+n*.13,.52,.27,.025,.02)
+  band(cab,RUST2,1.45,.1,.4).position.set(.6,1.45,-.9);band(cab,DARK,1.86,.14,.05).position.set(.6,1.86,-.9)
+  // Lança treliçada.
+  const boom=group(cab,.35,.9,.2);boom.rotation.x=.62
+  for(const x of [-.2,.2])for(const z of [-.17,.17])pad(boom,YELLOW,x,1.6,z,.05,1.75,.05)
+  for(let n=0;n<9;n++)for(const z of [-.17,.17]){const q=pad(boom,n%3?0xa87c28:RUST,0,.1+n*.37,z,.025,.26,.025);q.rotation.z=n%2?.85:-.85}
+  pad(boom,STEEL,0,3.38,0,.28,.13,.26);const w=band(boom,0x8b8674,0,.2,.07);w.position.set(0,3.42,.12);w.rotation.z=Math.PI/2
+  cable(cab,DARK,[[.35,1.1,-.8],[.35,2.4,.2],[.35,3.55,2.1]],.03)
+  const line=band(rope,DARK,0,.03,1);line.userData.solta=true
+  pad(claw,STEEL,0,.2,0,.3,.16,.3);band(claw,YELLOW,.02,.34,.05);ell(claw,RUST,0,-.05,0,.24,.16,.24)
+  for(let n=0;n<4;n++){const f=group(claw,0,-.05,0);f.rotation.y=n*Math.PI/2+.4;const h=group(f,.22,0,0);fingers.push(h);cable(h,0xa9a08c,[[0,0,0],[.28,-.22,0],[.26,-.55,0],[.05,-.78,0]],.075);ell(h,0xe0d8c4,.03,-.8,0,.06,.1,.06)}
+  rivets(cab,[[-.8,.9,.1],[.8,.9,.1],[-.8,.25,.35],[.8,.25,.35],[.3,.95,.4]]);rust(cab,[[.7,.7,-.3,.24,.2,.3],[-.2,.35,.42,.25,.14,.1],[.3,1.12,-.5,.3,.05,.2],[-.85,.5,-.5,.08,.25,.25]])
+  let drop=0
+  return (e,t)=>{
+   const slam=e.state==='slam',aim=e.state==='aim',far=slam||aim?max(1.6,min(6.5,e.far||3)):2.35,to=slam?1:0
+   drop+=(to-drop)*(slam?.45:.1);e.zz=(e.zz??2.35)+(far-(e.zz??2.35))*.12
+   const top=4.25,y=2.55+(aim?.5:0)-drop*(1.72+(aim?.5:0))+.05*sin(t*2)
+   rope.position.set(.35*(1-drop),0,e.zz);claw.position.y=y;line.scale.y=max(.1,(top-y)/2);line.position.y=(top+y)/2
+   fingers.forEach(f=>f.rotation.z=slam?-.25:aim?.6:.15+.05*sin(t*3));cab.position.x=aim?.04*sin(t*50):0;cab.rotation.z=e.moving*.02*sin(t*12)
+  }
+ }
+})
 export function enemies(kit,scene){
  const tools=parts(kit)
  const list=spawns.map(([type,x,z])=>{
@@ -140,12 +216,13 @@ export function enemies(kit,scene){
  const shots=[]
  function revive(e){
   e.pos.set(e.home.x,0,e.home.z)
-  Object.assign(e,{hp:e.k.hp,alive:true,state:'idle',timer:1,wet:0,frozen:0,hit:0,moving:0,dirx:0,dirz:1,struck:false})
+  Object.assign(e,{hp:e.k.hp,alive:true,state:'idle',timer:1,wet:0,frozen:0,hit:0,lit:0,far:0,moving:0,dirx:0,dirz:1,struck:false})
   e.root.visible=true;e.pivot.rotation.y=0
  }
- function reset(story){
+ // Só acorda os monstros do lugar em que o viajante está.
+ function reset(story,x=-168){
   shots.length=0
-  for(const e of list){revive(e);if(e.type==='guarda'&&story.boss)e.alive=e.root.visible=false}
+  for(const e of list){revive(e);if(inYard(e.home.x)!==inYard(x)||e.type==='guarda'&&story.boss||e.type==='guindaste'&&story.crane)e.alive=e.root.visible=false}
  }
  function hide(){shots.length=0;for(const e of list)e.alive=e.root.visible=false}
  function move(e,x,z,speed,dt){
@@ -155,36 +232,54 @@ export function enemies(kit,scene){
  function update(dt,t,p,hurt){
   for(const e of list){
    if(!e.alive)continue
-   e.hit=max(0,e.hit-dt);e.wet=max(0,e.wet-dt);e.moving=0
+   e.hit=max(0,e.hit-dt);e.wet=max(0,e.wet-dt);e.lit=max(0,e.lit-dt);e.moving=0
    if(e.frozen>0){e.frozen-=dt;continue}
    const x=p.x-e.pos.x,z=p.z-e.pos.z,d=hypot(x,z),k=e.k
    const hx=e.home.x-e.pos.x,hz=e.home.z-e.pos.z,away=hypot(hx,hz)
    e.timer-=dt
    // Não persegue para longe de casa nem sem ver o viajante.
-   if(e.state!=='charge'&&(d>k.sight||away>14)){e.state='idle';if(away>.5)move(e,hx,hz,k.speed*.7,dt)}
+   const walled=inYard(p.x)&&!yard.open&&p.x>GATE.x
+   if(walled||e.state!=='charge'&&(d>k.sight||away>14)){e.state='idle';if(away>.5)move(e,hx,hz,k.speed*.7,dt)}
    else if(e.type==='aranha'){
     if(e.timer<=0){const side=sin(t*7+e.home.x)>0?1:-1;e.dirx=x/d-z/d*side*.8;e.dirz=z/d+x/d*side*.8;e.timer=.45}
     move(e,d<2?x:e.dirx,d<2?z:e.dirz,k.speed,dt)
-    if(d<1&&e.state!=='rest'){hurt(e.pos,1.2,.25);e.state='rest';e.rest=1.3}
+    if(d<1&&e.state!=='rest'){hurt(e.pos,1.2,.25,false,harm[e.type]);e.state='rest';e.rest=1.3}
     if(e.state==='rest'&&(e.rest-=dt)<=0)e.state='idle'
     if(e.state==='rest'&&d<2.6)move(e,-x,-z,k.speed*2,dt)
    }else if(e.type==='rolo'){
     if(e.state==='idle'){move(e,x,z,k.speed,dt);if(d<8&&e.timer<=0){e.state='aim';e.timer=.9}}
     else if(e.state==='aim'){if(e.timer>.3){e.dirx=x/(d||1);e.dirz=z/(d||1)}if(e.timer<=0){e.state='charge';e.timer=1.1;e.struck=false}}
-    else{move(e,e.dirx,e.dirz,9,dt);if(!e.struck&&d<1.7){hurt(e.pos,3,.55);e.struck=true}if(e.timer<=0){e.state='idle';e.timer=1.8}}
+    else{move(e,e.dirx,e.dirz,9,dt);if(!e.struck&&d<1.7){hurt(e.pos,3,.55,false,harm[e.type]);e.struck=true}if(e.timer<=0){e.state='idle';e.timer=1.8}}
    }else if(e.type==='regador'){
     if(d<4.5)move(e,-x,-z,k.speed,dt);else if(d>7.5)move(e,x,z,k.speed,dt)
     if(e.state!=='aim'&&e.timer<=0){e.state='aim';e.timer=.7}
     else if(e.state==='aim'&&e.timer<=0){shots.push({x:e.pos.x,z:e.pos.z,vx:x/d*7,vz:z/d*7,life:1.6});e.state='idle';e.timer=2.4}
+   }else if(e.type==='ima'){
+    // Puxa o viajante e dá choque de perto.
+    if(e.state==='idle'){if(d>3.4)move(e,x,z,k.speed,dt);else move(e,-z,x,k.speed*.6,dt);if(e.timer<=0&&d<7){e.state='pull';e.timer=1.9}}
+    else if(e.state==='pull'){
+     if(d>1){p.x-=x/d*3.4*dt;p.z-=z/d*3.4*dt;collide(p)}
+     if(d<1.45){hurt(e.pos,2.2,.35,false,harm[e.type]);e.state='idle';e.timer=2.6}else if(e.timer<=0){e.state='idle';e.timer=2.2}
+    }
+   }else if(e.type==='empilhadeira'){
+    if(e.state==='idle'){move(e,x,z,k.speed,dt);if(d<9&&e.timer<=0){e.state='aim';e.timer=.8}}
+    else if(e.state==='aim'){if(e.timer>.25){e.dirx=x/(d||1);e.dirz=z/(d||1)}if(e.timer<=0){e.state='charge';e.timer=.85;e.struck=false}}
+    else if(e.state==='charge'){move(e,e.dirx,e.dirz,10.5,dt);if(!e.struck&&d<1.7){hurt(e.pos,2.8,.5,false,harm[e.type]);e.struck=true}if(e.timer<=0){e.state='stuck';e.timer=1.3}}
+    else if(e.timer<=0){e.state='idle';e.timer=1.2}
+   }else if(e.type==='guindaste'){
+    if(e.state==='idle'){if(d>4.5)move(e,x,z,k.speed,dt);if(d<8&&e.timer<=0){e.state='aim';e.timer=1.15;e.dirx=x/(d||1);e.dirz=z/(d||1);e.far=max(1.6,min(6.5,d))}}
+    else if(e.state==='aim'){if(e.timer<=0){e.state='slam';e.timer=.9;if(hypot(p.x-e.pos.x-e.dirx*e.far,p.z-e.pos.z-e.dirz*e.far)<1.75)hurt({x:e.pos.x+e.dirx*e.far*.9,z:e.pos.z+e.dirz*e.far*.9},2.4,.6,false,harm[e.type]);e.thud=t}}
+    else if(e.timer<=0){e.state='idle';e.timer=1.5}
    }else{
     if(e.state==='idle'){move(e,x,z,k.speed*(e.wet>0?.45:1),dt);if(d<3.2&&e.timer<=0){e.state='aim';e.timer=1}}
-    else if(e.timer<=0){if(d<3.5)hurt(e.pos,3.2,.6);e.state='idle';e.timer=1.6}
+    else if(e.timer<=0){if(d<3.5)hurt(e.pos,3.2,.6,false,harm[e.type]);e.state='idle';e.timer=1.6}
    }
-   e.pivot.rotation.y=atan2(e.state==='charge'?e.dirx:x,e.state==='charge'?e.dirz:z)
+   const set=e.state==='charge'||e.state==='stuck'||e.state==='slam'||e.type==='guindaste'&&e.state==='aim'
+   e.pivot.rotation.y=atan2(set?e.dirx:x,set?e.dirz:z)
   }
   for(const s of shots){
    s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt
-   if(s.life>0&&hypot(s.x-p.x,s.z-p.z)<.7){s.life=0;hurt(s,.8,.5,true)}
+   if(s.life>0&&hypot(s.x-p.x,s.z-p.z)<.7){s.life=0;hurt(s,.8,.5,true,harm.regador)}
   }
   for(let i=shots.length;i--;)if(shots[i].life<=0)shots.splice(i,1)
   for(const e of list)if(e.alive){e.animate(e,e.frozen>0?0:t);e.pivot.position.y=e.hit>0?.05*sin(t*66):0}
@@ -205,6 +300,16 @@ export function enemies(kit,scene){
    for(const e of list)if(inCone(e,p,a,5.5)&&e.wet>0){e.frozen=e.type==='guarda'?5:4;e.wet=0;e.state='idle';e.timer=1;n++}
    return n
   },
+  // Óleo queimando no chão.
+  scorch(x,z,r,dps,dt){
+   const dead=[]
+   for(const e of list){
+    if(!e.alive||e.type==='ima'||hypot(e.pos.x-x,e.pos.z-z)>r+e.k.r*.8)continue
+    e.lit=.35;e.hit=.145;e.hp-=dt*dps*(e.type==='guarda'?.3:1)
+    if(e.hp<=0){e.alive=e.root.visible=false;dead.push(e)}
+   }
+   return dead
+  },
   // Devolve os monstros destruídos neste passo.
   burn(tip,axis,reach,dps,dt){
    const dead=[]
@@ -213,7 +318,7 @@ export function enemies(kit,scene){
     const x=e.pos.x-tip.x,z=e.pos.z-tip.z,along=x*axis.x+z*axis.z,side=abs(x*axis.z-z*axis.x)
     if(along<-e.k.r||along>reach+e.k.r||side>e.k.r+.14*max(0,along))continue
     // A blindagem da Comporta só cede congelada. Congelados levam o dobro.
-    const factor=e.frozen>0?2:e.type==='guarda'?.12:1
+    const factor=e.frozen>0?2:e.type==='guarda'?.12:e.type==='guindaste'?e.lit>0?1.7:.25:e.state==='stuck'?1.6:1
     e.hit=.145;e.hp-=dt*dps*factor
     if(e.hp<=0){e.alive=e.root.visible=false;dead.push(e)}
    }

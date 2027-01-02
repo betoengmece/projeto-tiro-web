@@ -1,6 +1,6 @@
 import {pilotPercent} from './fire.js?v=piloto'
-import {MODULES} from './encaixes.js?v=inv'
-import {initGear,slots,parts,types,life,energy,replace} from './gear.js?v=estacao'
+import {MODULES} from './encaixes.js?v=patio'
+import {initGear,slots,parts,types,life,energy,replace,defense} from './gear.js?v=patio'
 const $=id=>document.getElementById(id)
 const key='brasa:arm:01'
 function permutations(a){return a.length?a.flatMap(x=>permutations(a.filter(y=>x!==y)).map(p=>x+p)):['']}
@@ -20,21 +20,22 @@ export function workshop(reset){
  const g=initGear(arm)
  const icons=['M5 26V14Q5 4 18 4T31 14V26L24 32H12ZM5 15L18 18L31 15M11 19V24L16 26M25 19V24L20 26','M12 5H24L29 12L25 23H11L7 12ZM10 23V30H26V23M14 30V34H22V30M14 9V18H22V9Z','M3 9L12 4L18 10L24 4L33 9L29 17L26 16V29L18 33L10 29V16L7 17ZM10 16L18 21L26 16M18 21V30','M10 4H26L24 17L29 13L31 18L24 31H12L6 20ZM9 14H24M12 24H24M15 17V22M20 17V22','M6 5H30L32 30L21 32L18 16L15 32L4 30ZM6 10H30M5 22L15 25M31 22L21 25','M6 5H16V30H2V25L7 20ZM30 5H20V30H34V25L29 20ZM6 12H16M20 12H30M3 26H16M20 26H33']
  let mode='gear',kind=0
- // ---- mochila: 15 casas; cada item guarda o lugar em que foi deixado.
- // Itens: p0..p5 peça comum, m:chave módulo, w0..w2 fio. art vem de brasa.js e desenha o modelo 3D.
- const CELLS=15,art={thumb:()=>'',changed(){}},places=['na cabeça','no braço direito','no corpo','no braço esquerdo','nas coxas','nas botas']
+ // ---- mochila: 20 casas; cada item guarda o lugar em que foi deixado.
+ // Itens: p0..p5 peça comum, m:chave módulo, w0..w2 fio, k0 kit. art vem de brasa.js e desenha o modelo 3D.
+ const CELLS=20,art={thumb:()=>'',changed(){}},places=['na cabeça','no braço direito','no corpo','no braço esquerdo','nas coxas','nas botas']
  let picked=null,move=null
  const mod=(i,alt)=>MODULES.find(m=>m.slot===i&&m.alt===alt)
  const worn=i=>i===1?'brasa':!g.equipped[i]?null:g.alt[i]?'m:'+mod(i,g.alt[i]).key:'p'+i
- const count=id=>id[0]==='w'?g.stock[+id[1]]:id[0]==='p'?g.found[+id[1]]-(worn(+id[1])===id?1:0):g.story[id.slice(2)]&&!slots.some((_,i)=>worn(i)===id)?1:0
+ const count=id=>id==='k0'?g.kits:id[0]==='w'?g.stock[+id[1]]:id[0]==='p'?g.found[+id[1]]-(worn(+id[1])===id?1:0):g.story[id.slice(2)]&&!slots.some((_,i)=>worn(i)===id)?1:0
  function info(id){
   if(id==='brasa')return {name:'Brasa',slot:1,text:'Lança-chamas · '+energy(g)+'% de energia'}
   if(id[0]==='w'){const k=+id[1];return {name:'Fio '+types[k].toLowerCase(),slot:1,text:life[k]+' tiros · arraste até o Brasa para trocar um fio rompido'}}
-  if(id[0]==='p')return {name:parts[+id[1]],slot:+id[1],text:'Peça comum · só visual'}
+  if(id==='k0')return {name:'Kit de reparo',slot:-1,text:'Recupera 50 de vida'}
+  if(id[0]==='p')return {name:parts[+id[1]],slot:+id[1],text:'Peça comum · '+[6,0,10,6,6,6][+id[1]]+'% menos dano'}
   const m=MODULES.find(m=>m.key===id.slice(2));return {name:m.name,slot:m.slot,text:m.what[0].toUpperCase()+m.what.slice(1)+(m.live?'':' · só visual por enquanto')}
  }
  function bag(){
-  const all=['p0','p2','p3','p4','p5',...MODULES.map(m=>'m:'+m.key),'w0','w1','w2'].filter(id=>count(id)>0)
+  const all=['p0','p2','p3','p4','p5',...MODULES.map(m=>'m:'+m.key),'w0','w1','w2','k0'].filter(id=>count(id)>0)
   const b=Array.from({length:CELLS},(_,i)=>all.includes(g.bag?.[i])?g.bag[i]:null)
   b.forEach((id,i)=>{if(id&&b.indexOf(id)!==i)b[i]=null})
   for(const id of all)if(!b.includes(id))b[b.indexOf(null)]=id
@@ -43,9 +44,10 @@ export function workshop(reset){
  const tile=id=>`<img src="${art.thumb(id)}" alt="" draggable=false>`
  function note(text){$('gearNote').innerHTML='<span></span>';$('gearNote').firstChild.textContent=text}
  function details(){
+  $('vitals').textContent='♥ '+Math.ceil(g.hp)+'   Defesa '+defense(g)+'%   Sucata '+g.coins
   if(!picked)return note('Arraste uma peça até o corpo, ou de volta para a mochila.')
   const d=info(picked),on=slots.some((_,i)=>worn(i)===picked)
-  $('gearNote').innerHTML=`<span><b>${d.name}</b><br>${d.text}</span>`+(picked[0]==='w'?'':`<button id=act>${picked==='brasa'?'Fios e chip':on?'Guardar':'Equipar'}</button>`)
+  $('gearNote').innerHTML=`<span><b>${d.name}</b><br>${d.text}</span>`+(picked[0]==='w'?'':`<button id=act>${picked==='brasa'?'Fios e chip':picked==='k0'?'Usar':on?'Guardar':'Equipar'}</button>`)
  }
  function wear(i,id){
   const from=g.equipped[i]?g.alt[i]||false:null,to=id===null?null:id[0]==='p'?false:MODULES.find(m=>m.key===id.slice(2)).alt
@@ -56,6 +58,7 @@ export function workshop(reset){
  // alvo: {slot} ou {cell}. Devolve sem mexer em nada quando a peça não serve ali.
  function drop(id,from,to,el){
   const d=info(id)
+  if(id==='k0'&&to.slot!==undefined){if(!art.heal?.())return refuse(el,'A vida já está cheia.');garage();return}
   if(to.slot!==undefined){
    if(from.slot===to.slot)return
    if(to.slot<0)to.slot=d.slot
@@ -121,7 +124,7 @@ export function workshop(reset){
   if(!move.on){
    if(Math.hypot(e.clientX-move.x,e.clientY-move.y)<7)return
    move.on=true;move.el.classList.add('from');carry.src=art.thumb(move.id);carry.hidden=false
-   load.querySelector('[data-slot="'+info(move.id).slot+'"]').classList.add('fits');art.face?.(info(move.id).slot,move.id)
+   load.querySelector(move.id==='k0'?'#body3d':'[data-slot="'+info(move.id).slot+'"]').classList.add('fits');art.face?.(info(move.id).slot,move.id)
   }
   // No toque, a peça fica um pouco acima do dedo.
   const lift=e.pointerType==='touch'?34:0
@@ -244,5 +247,5 @@ export function workshop(reset){
  if(!confirming){confirming=true;$('new').textContent='Apagar este braço e recomeçar?';return}
  arm=makeArm();arm.gear=g;save();close();$('chip').classList.remove('chosen');reset()
  }
- return {gear:g,save,art,get page(){return mode},get data(){return arm},get open(){return !modal.hidden},pickup(){arm.owned=true;save();show('chip')},show,close}
+ return {gear:g,save,art,info,get page(){return mode},get data(){return arm},get open(){return !modal.hidden},pickup(){arm.owned=true;save();show('chip')},show,close}
 }

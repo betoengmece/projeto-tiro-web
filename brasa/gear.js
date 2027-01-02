@@ -7,11 +7,16 @@ export function initGear(a){
  // Missão e estação (partidas antigas ganham os campos vazios).
  a.gear.story??={};a.gear.story.bridges??=[]
  a.gear.alt??={}
+ // Vida, sucata (dinheiro) e kits. Quem já lutou começa com algum troco.
+ a.gear.hp??=100;a.gear.coins??=Math.min(60,a.gear.kills*3);a.gear.kits??=0
  // Ativa uma única vez em partidas anteriores à nova configuração padrão.
  if(!a.gear.autoVersion){a.gear.auto=true;a.gear.autoVersion=1}
  return a.gear
 }
 export const energy=g=>g.lines.reduce((n,l)=>n+(l.left>0?25:0),0)
+// Redução de dano, em %: peças comuns protegem um pouco; a Blindagem, muito.
+const shield=[6,0,10,6,6,6]
+export const defense=g=>g.equipped.reduce((n,on,i)=>n+(!on||i===1?0:!g.alt[i]?shield[i]:i===2&&g.alt[i]===2?30:3),0)
 export function pulse(g){
  const broken=[]
  g.lines.forEach((l,i)=>{
