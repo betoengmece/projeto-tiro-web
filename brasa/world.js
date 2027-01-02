@@ -1,8 +1,9 @@
-import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=fonte'
-import {YARD,inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,ART,yard,blockYard,yardFloor} from './patio.js?v=fonte'
+import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=prologo'
+import {YARD,inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,ART,yard,blockYard,yardFloor} from './patio.js?v=prologo'
+import {HOME,inHome,blockHome,homeFloor} from './casa.js?v=prologo'
 const {sin,cos,min,max,abs,floor,ceil,PI,hypot}=Math
 export const X=54,Z=68
-export const bounds=x=>inYard(x)?YARD:inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}
+export const bounds=x=>inHome(x)?HOME:inYard(x)?YARD:inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}
 const zones=['Bosque das Antenas','Pátio das Máquinas','Estrada das Ruínas','Ferro-velho','Vale dos Pinheiros']
 const region=(x,z)=>z< -35?0:z>35?4:x< -14?1:x>14?3:2
 const bend=z=>5.4*sin(z*.072)-2.3*sin(z*.168)-.34
@@ -35,7 +36,7 @@ export function collide(p,size=.45){
  let x=p.x-o.x,z=(p.z-o.z)*1.25,d=hypot(x,z),padding=o.r+size
  if(d<padding){p.x=o.x+(d?x/d:1)*padding;p.z=o.z+(d?z/d:0)*padding/1.25}
  }
- if(inStation(p.x))blockCanal(p);else if(inYard(p.x))blockYard(p)
+ if(inStation(p.x))blockCanal(p);else if(inYard(p.x))blockYard(p);else if(inHome(p.x))blockHome(p)
  const e=bounds(p.x);p.x=max(e.x0,min(e.x1,p.x));p.z=max(e.z0,min(e.z1,p.z))
 }
 place(0,-3.84,-2.94,5.6)
@@ -133,9 +134,9 @@ for(let z=YARD.z0;z<=YARD.z1+2;z+=3.7)if(z<-4||z>9)dock(GATE.x+rand()*.8-.4,z,5.
 // Ao sul da passagem, pilhas baixas: um contêiner ali esconderia a barricada.
 dock(GATE.x,-4.3,5.6,ART.rust);dock(GATE.x-.6,3.5,2.7,ART.tires);dock(GATE.x+.5,5,2.5,ART.crates);dock(GATE.x-.9,6.1,2.8,ART.tires);dock(GATE.x+.9,7,2.6,ART.tires)
 const gate=dock(GATE.x,.55,6.2,ART.gate,true,undefined,0,0)
-dock(JADE.x-.6,JADE.z-1.7,4.2,ART.bench,true,undefined,0,1);dock(TONHO.x-2.9,TONHO.z-.5,4.6,ART.stall,true,undefined,0,1.15)
+dock(JADE.x-.6,JADE.z-1.7,4.2,ART.bench,true,undefined,0,1)
 dock(RADIO.x,RADIO.z-1,3.6,ART.radio,true,undefined,0,.95)
-for(const [x,z] of [[-294,-9],[-306,9],[-322,-8],[-335,10],[-350,8]])dock(x,z,2.1,ART.lamp,true,undefined,0,.3)
+for(const [x,z] of [[-294,-9],[-322,-8],[-335,10],[-350,8]])dock(x,z,2.1,ART.lamp,true,undefined,0,.3)
 dock(-324,7,4.6,27,true,'y0',0);dock(-333,-11,4.2,28,true,'y1',1);dock(-347,13,4.8,27,true,'y2',0);dock(-309,-13,3.9,28,true,'y3',1)
 for(let i=0;i<46;i++){
  const x=YARD.x0+rand()*76,z=YARD.z0+rand()*60
@@ -155,6 +156,22 @@ export function openGate(){
 }
 // Imagens feitas pelo jogo (objetos do pátio). Chamar depois de prepare().
 export function addArt(list){sprites.push(...list);refresh()}
+// Objetos com nome (oficina e acampamento): pics = {nome:canvas}, list = [{x,z,w,art,r}].
+export function addPlace(tag,list,pics,sweep){
+ for(const n in pics)sprites[tag+n]=pics[n]
+ if(sweep)for(const o of list)clear(o.x,o.z,o.w*.42)
+ for(const o of list){place(o.k??0,o.x,o.z,o.w,!!o.m,o.r>0);const q=all[all.length-1];q.r=o.r||0;if(o.art)Object.assign(q,{art:tag+o.art,ox:o.x,oz:o.z})}
+}
+// Troca a imagem de um objeto (portão, luz, porta). s.x,s.z é o lugar original; w, nx e nz são opcionais.
+export function swapArt(tag,list){
+ for(const s of list){
+  const o=all.find(o=>o.ox===s.x&&o.oz===s.z&&String(o.art).startsWith(tag));if(!o)continue
+  const put=(x,z)=>chunks.get(cell(floor(x/chunk),floor(z/chunk)))
+  const a=put(o.x,o.z);a.splice(a.indexOf(o),1);o.x=s.nx??s.x;o.z=s.nz??s.z;o.art=tag+s.art;if(s.w)o.w=s.w
+  const id=cell(floor(o.x/chunk),floor(o.z/chunk));if(!chunks.has(id))chunks.set(id,[]);chunks.get(id).push(o)
+ }
+ refresh()
+}
 export const terrain={all,around,bend,region,refresh}
 function bitmap(w,h=w){let e=document.createElement('canvas');e.width=w;e.height=h;return e.getContext('2d')}
 function load(url){return new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url})}
@@ -167,7 +184,8 @@ function tile(i,j){
  const n=648,h=468,c=bitmap(n,h)
  c.save();if(i%2){c.translate(n,0);c.scale(-1,1)}if(j%2){c.translate(0,h);c.scale(1,-1)}
  c.drawImage(meadow,0,0,n,h);c.restore()
- if(i*chunk<-100){paving(c,i,j,n,h);if(inYard(i*chunk))yardFloor(c,i,j,n,h)}
+ if(inHome(i*chunk))homeFloor(c,i,j,n,h)
+ else if(i*chunk<-100){paving(c,i,j,n,h);if(inYard(i*chunk))yardFloor(c,i,j,n,h)}
  else if(abs(i+.5)<1.55){
  for(let y=0;y<h;y++){
  let z=j*chunk+y*chunk/h
@@ -311,8 +329,8 @@ function prefetch(x0,x1,z0,z1){
 }
 export function landscape(back,front,S,ox,oy,p,W,H,t){
  const row=S*.72,x0=-ox/S,z0=-oy/row,x1=x0+W/S,z1=z0+H/row
- let section=inYard(p.x)?6:inStation(p.x)?5:region(p.x,p.z)
- if(section!==name){title.textContent=zones[section]||['Estação de Bombeamento','Pátio de Carga'][section-5];number.textContent='ROTA 07   /   '+['NORTE','OESTE','CENTRO','LESTE','SUL','CANAL','PÁTIO'][section];name=section}
+ let section=inHome(p.x)?7:inYard(p.x)?6:inStation(p.x)?5:region(p.x,p.z)
+ if(section!==name){title.textContent=zones[section]||['Estação de Bombeamento','Pátio de Carga','Oficina da Represa'][section-5];number.textContent=section===7?'03:07   /   CASA':'ROTA 07   /   '+['NORTE','OESTE','CENTRO','LESTE','SUL','CANAL','PÁTIO'][section];name=section}
  if(tilesVersion!==version){tiles.clear();tilesVersion=version}
  for(let j=floor(z0/chunk);j<=floor(z1/chunk);j++)for(let i=floor(x0/chunk);i<=floor(x1/chunk);i++){
  let x=ox+i*chunk*S,y=oy+j*chunk*row
@@ -340,7 +358,7 @@ export function mapView(c,p){
  if(inStation(p.x)){stationMap(c,p);c.restore();return}
  c.translate(150,189);c.scale(2.7,2.7)
  for(let o of all){
- if(o.x<-100)continue
+ if(abs(o.x)>100)continue
  c.fillStyle=[0,1,3,6,8].includes(o.k)?'#bb865198':'#639556b0'
  c.beginPath();c.arc(o.x,o.z,o.w*.48,0,PI*2);c.fill()
  }

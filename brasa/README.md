@@ -10,7 +10,7 @@ Este guia separa o que já dá para jogar, as decisões de história e as propos
 
 | Estado | Conteúdo |
 | --- | --- |
-| Jogável | Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. Missão O fio emendado. Estação de bombeamento com bomba de água, unidade de frio, travessia no gelo, quatro tipos de monstro e registro de emergência. Pátio de carga com Jade e Seu Tonho, loja, óleo inflamável, três monstros novos e o rádio das 3h07. Vida, defesa e sucata. |
+| Jogável | Abertura animada e prólogo 03:07 na Oficina da Represa. Estrada das Ruínas, exploração com a raposa, braço direito Brasa, combate contra Sucatinha, extração de sucata, equipamentos visuais, desgaste dos fios, chama piloto e configuração do chip. Missão O fio emendado. Estação de bombeamento com bomba de água, unidade de frio, travessia no gelo, quatro tipos de monstro e registro de emergência. Pátio de carga com Jade e Seu Tonho, loja, óleo inflamável, três monstros novos e o rádio das 3h07. Vida, defesa e sucata. |
 | Direção definida | Viagem para oeste, mapa vagamente inspirado nos EUA, peças com funções complementares, substituições corporais irreversíveis e uma missão no Vale do Silício. |
 | Em discussão | Regiões intermediárias, personagens secundários, custo das cirurgias, possibilidade de trocar um implante por outro, desfecho e modo online. |
 
@@ -28,7 +28,8 @@ O início, a direção da viagem e o destino estão definidos. Os nomes intermed
 
 | Etapa | O que o jogador faz | O que descobre e por que segue adiante |
 | --- | --- | --- |
-| 1 · Estrada das Ruínas | Encaixa o Brasa por fora do braço humano, enfrenta Sucatinha, recolhe o primeiro chip e abre uma carcaça. | Uma oficina na rota 07 contém sinais de desmonte deliberado. Uma marca no chip aponta para uma estação a oeste. |
+| 0 · Oficina da Represa | Acorda às 3h07, ouve o rádio e foge sem arma por um quintal de máquinas despertas. | Nara, a irmã mais velha, partiu há três semanas atrás do sinal e deixou o caminho marcado. |
+| 1 · Estrada das Ruínas | Encaixa o Brasa por fora do braço humano, enfrenta Sucatinha, recolhe o primeiro chip e abre uma carcaça. | A carcaça da rota 07 tem um fio emendado há pouco, obra da Nara. Uma marca no chip aponta para uma estação a oeste. |
 | 2 · Estação de bombeamento | Conecta o chip a um terminal e baixa os módulos de bomba e frio. Molha um canal seco e congela a água para atravessar. | O registro de emergência da estação explica por que a população precisou destruir as máquinas. Falta a mensagem que originou a ordem. |
 | 3 · Pátio de carga | Usa óleo e fogo para abrir uma passagem ou procura uma saída entre as oficinas. Encontra sobreviventes que reaproveitam peças. | Um técnico reconhece a origem do chip. Aparelhos de regiões distantes voltaram a funcionar na mesma noite. |
 | 4 · Clínica de fronteira | Conhece o primeiro cibermédico e pode escolher uma substituição permanente. Quem recusar continua a viagem com encaixes externos. | O médico conhece outro viajante que seguiu o sinal para o oeste. O equipamento dele ainda transmite. |
@@ -106,7 +107,12 @@ Na raiz do repositório, execute `python3 -m http.server 8000` e abra [o jogo lo
 | [inimigos.js](inimigos.js) | Modelos e comportamento dos monstros da estação. |
 | [encaixes.js](encaixes.js) | Modelos dos módulos do corpo e animação que os conecta. |
 | [patio.js](patio.js) | Posições, bloqueio e pintura do chão do pátio. |
-| [gente.js](gente.js) | Personagens, objetos 3D do pátio, falas e mercadorias. |
+| [gente.js](gente.js) | Personagens, objetos 3D do pátio e mercadorias. |
+| [falas.js](falas.js) | Textos do prólogo e conversas. |
+| [abertura.js](abertura.js) | Seis quadros da abertura e o cartão de passagem. |
+| [casa.js](casa.js) e [casa3d.js](casa3d.js) | Oficina da Represa: posições, colisão, chão, noite e objetos. |
+| [vigias.js](vigias.js) | Máquinas do quintal: patrulha e visão. |
+| [rotina.js](rotina.js) e [nara.js](nara.js) | Rotina de Jade e Seu Tonho, acampamento e o modelo da Nara. |
 | [fonte/](fonte/) | Fonte Brasa em dois pesos e o script que a desenha. |
 | [efeitos.js](efeitos.js) | Jatos de água e frio, poças, geada e cristais. |
 
@@ -151,7 +157,7 @@ Chega-se pela placa oeste da estação, depois de ler o registro. Depois da prim
 1. Jade reconhece o chip e entrega o injetor de óleo.
 2. A barricada molhada só queima com óleo e chama.
 3. O Guindaste guarda o rádio. Ele quase não sente fogo, a não ser sobre óleo queimando.
-4. O rádio guarda o sinal das 3h07 e a mensagem de outro viajante. Jade explica e aponta a clínica da fronteira.
+4. O rádio guarda o sinal das 3h07 e a mensagem da Nara. Jade explica e aponta a clínica da fronteira.
 
 | Monstro | Comportamento | Como lidar |
 | --- | --- | --- |
@@ -159,7 +165,7 @@ Chega-se pela placa oeste da estação, depois de ler o registro. Depois da prim
 | Empilhadeira | Avisa, avança e fica travada. | Desviar e atacar enquanto está travada. |
 | Guindaste | Marca um círculo e solta a garra. | Sair do círculo, espalhar óleo e acender. |
 
-**Propostas de história a confirmar:** os nomes Jade e Seu Tonho, as 3h07, o comando “voltar” vindo do oeste, e o viajante que trocou fio novo por comida, ligado ao fio da rota 07. As falas ficam em `script()`, em `gente.js`.
+**Propostas de história a confirmar:** os nomes Jade e Seu Tonho, as 3h07, o comando “voltar” vindo do oeste, e a viajante que trocou fio novo por comida, que é a Nara. As falas ficam em `falas.js`.
 
 ### Vida, defesa e sucata
 
@@ -175,3 +181,23 @@ Fonte original do jogo, de cantos cortados como chapa de metal. Cobre o portugu�
 
 - Use `Brasa,system-ui` no CSS e nos textos do canvas. Até o peso 599 vale a normal; a partir de 600, a forte.
 - Para mudar ou criar uma letra, edite o esqueleto em `fonte/gerar.py` e rode o script. Um caractere que não existe na fonte aparece com a letra do aparelho.
+
+## Abertura e prólogo (primeira versão, proposta)
+
+Uma partida nova começa pela abertura, passa pela noite na oficina e chega à estrada onze noites depois, onde o bilhete da Nara explica o Brasa. Quem já tinha progresso não passa por isso. **Mapa → Rever a abertura** mostra os quadros de novo.
+
+**Cânone proposto**
+
+- O viajante cresceu na Oficina da Represa com a raposa e a irmã mais velha, **Nara**, que trabalhou no complexo do Vale. As máquinas foram quebradas no Dia do Martelo.
+- Há três semanas Nara ouviu um chiado no rádio e partiu. Às 3h07 todas as máquinas receberam o comando de voltar. Doze minutos depois, a voz dela disse que parou na clínica da fronteira.
+- O Brasa na estrada, o fio emendado e a viajante de quem Tonho fala são rastros dela.
+- **Jade** operava o rádio do pátio e ficou porque ele alcança a costa, para onde o filho embarcou. Foi ela quem fechou a passagem.
+- **Seu Tonho** é mascate, puxa o próprio carrinho e ficou preso do lado de cá.
+
+**Como funciona**
+
+- `story.home` guarda a etapa (0 a 4). `story.begun` marca o fim do prólogo, `story.letter` o bilhete lido e `story.armed` o braço já vestido.
+- No quintal não há dano. Ser visto leva ao último ponto seguro (`CHECK`). As estrelas de giz marcam esconderijos (`hideSpots`). Alcance e abertura da visão ficam no topo de `vigias.js`.
+- Objetos da oficina usam o prefixo `h:` e os do acampamento `c:`. `swap()` lista as trocas de imagem de cada etapa. Se mudar o tamanho de um objeto em `casa3d.js`, atualize `SIZE` em `casa.js`.
+- Ao recarregar, o jogo volta ao último lugar visitado (`story.place`), já com o Brasa.
+- O viajante não tem gênero marcado nos textos.

@@ -1,7 +1,7 @@
 // Gente e objetos do pátio de carga: modelos, falas e mercadorias.
 import * as T from './three.module.min.js'
-import {parts} from './inimigos.js?v=fonte'
-import {JADE,TONHO} from './patio.js?v=fonte'
+import {parts} from './inimigos.js?v=prologo'
+import {JADE,TONHO} from './patio.js?v=prologo'
 const {sin,cos,PI,max,abs,pow}=Math
 const tor=new T.TorusGeometry(1,.3,10,22),drum=new T.CylinderGeometry(1,1,2,20),brim=new T.CylinderGeometry(.97,1,2,30),skirt=new T.CylinderGeometry(.42,1,2,26)
 // Corpo nas mesmas proporções do viajante.
@@ -130,16 +130,3 @@ export function props(kit){
 // ---------------------------------------------------------------- mercadorias
 // id é o mesmo item da mochila: w fio, p peça comum, k kit.
 export const GOODS=[['w0',5],['w1',9],['w2',16],['k0',10],['p0',14],['p2',20],['p3',14],['p4',14],['p5',14]]
-// ---------------------------------------------------------------- falas
-// Cada fala é um texto. options abre escolhas; give e set mudam a partida (ver brasa.js).
-export function script(who,s,serial){
- if(who==='tonho')return {
-  lines:s.tonho?['Voltou inteiro! Isso já é raro por aqui.']:['Calma, calma. Se fosse máquina, a raposa já teria rosnado.','Seu Tonho, sucata fina e quase sem ferrugem. Aqui o dinheiro é peça: me traga sucata das máquinas que você derrubar.'],
-  set:'tonho',options:[['Ver mercadorias','shop'],['Ouviu alguma coisa da estrada?','rumor'],['Até mais','bye']],
-  rumor:s.radio?['Dizem que tem um médico na fronteira que troca braço por aço. Não cobra em sucata.','Meu conselho? Pergunte o preço antes de deitar na maca.']:['Passou um viajante por aqui, sozinho, indo para o oeste. Trocou fio novinho por comida.','Fio igualzinho ao daquela carcaça da rota 07. Quem emenda robô morto no meio do nada?']
- }
- if(!s.met)return {lines:['Não atira! Você é gente. E essa raposa tem mais juízo que nós dois.','Espera. Esse braço… Brasa, número '+serial+'. Deixa eu ver o chip.','Essa gravação é de fábrica. Só existiu um lugar que marcava assim: o complexo do Vale do Silício, onde a IA nasceu.','E tem mais. Há onze noites, às 3h07, meu rádio desligado ligou sozinho. Na mesma hora, máquinas acordaram na costa, no deserto e no norte.','Não foi defeito. Alguma coisa chamou todas de uma vez. O rádio grande do pátio gravou o chamado, mas um guindaste tomou conta de lá.','A passagem está fechada com pneu e madeira encharcada. Só com fogo não pega. Leve o meu injetor: primeiro o óleo, depois a chama.'],set:'met',give:'oil'}
- if(s.told)return {lines:['A clínica fica depois do portão oeste. Se encontrar quem mandou a segunda mensagem, diga que a Jade ainda escuta.'],options:[['Conte de novo o que você sabe','again'],['Até mais','bye']],again:['O chip do seu braço saiu do Vale do Silício, do mesmo complexo da IA.','Às 3h07, um sinal do oeste acordou as máquinas. Depois dele, uma pessoa respondeu e foi atrás.']}
- if(s.radio)return {lines:['Você conseguiu a gravação? Toca de novo… aí. São duas vozes diferentes.','A primeira não é voz, é comando. Veio do oeste, e as máquinas obedeceram.','A segunda é de gente. Alguém ouviu antes de nós e foi atrás do sinal. Passou pela clínica da fronteira.','Se essa pessoa chegou perto da origem, ela sabe por que o seu chip ainda funciona. Vá para o oeste.'],set:'told',coins:25}
- return {lines:[s.path?'A passagem abriu! O guindaste só sente o fogo quando está em cima do óleo queimando. Saia do círculo antes da garra cair.':'Óleo na barricada, depois fogo. De longe, por favor.'],options:[['O que você sabe do chip?','again'],['Até mais','bye']],again:['É do Vale do Silício, do complexo onde a IA nasceu. E tudo voltou a ligar na mesma noite, às 3h07.','A resposta está gravada no rádio grande, no fundo do pátio.']}
-}

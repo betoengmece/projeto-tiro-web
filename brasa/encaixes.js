@@ -1,7 +1,7 @@
 // Módulos eletrônicos: modelos presos às juntas do herói e a animação que os conecta.
 // Cada módulo é feito de pedaços (grupos) que chegam separados e se fecham na junta.
 import * as T from './three.module.min.js'
-import {soft} from './inimigos.js?v=fonte'
+import {soft} from './inimigos.js?v=prologo'
 const {sin,cos,PI,min,max,abs}=Math
 const ring=new T.TorusGeometry(1,.13,8,26),arch=new T.TorusGeometry(1,.055,8,26,PI),can=new T.CapsuleGeometry(1,1.6,6,16),cyl=new T.CylinderGeometry(1,1,2,20),cone=new T.CylinderGeometry(.62,1,2,18)
 // slot: espaço do corpo. alt: valor salvo em gear.alt. live: já tem função no jogo.

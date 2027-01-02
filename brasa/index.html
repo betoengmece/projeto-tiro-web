@@ -76,7 +76,7 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 @media(max-width:520px){header{max-width:42vw}#pack{padding:0 8px;font-size:12px}#atlas{top:calc(max(22px,env(safe-area-inset-top)) + 53px)}}
 </style>
 <button id=pack hidden>Inventário</button><button id=atlas><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffdb83" stroke-width="2"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Mapa</button>
-<div id=mapShade hidden><section id=maps><small>ROTA 07 · SUA POSIÇÃO</small><canvas width=600 height=756 id=chart></canvas><button id=resume>Voltar à estrada</button></section></div>
+<div id=mapShade hidden><section id=maps><small>ROTA 07 · SUA POSIÇÃO</small><canvas width=600 height=756 id=chart></canvas><button id=resume>Voltar ao jogo</button><button id=rewatch>Rever a abertura</button></section></div>
 
 <style>
 #modal{z-index:10;background:#060b10cf;align-items:safe center}
@@ -149,7 +149,8 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 #termGo:disabled{opacity:.55}
 </style>
 <button id=oil class=tool hidden aria-label="Espalhar óleo">Óleo</button><button id=heal hidden aria-label="Usar kit de reparo">✚ <span id=kitN></span></button>
-<div id=wound></div>
+<div id=wound></div><button id=skipPro hidden>Pular prólogo</button>
+<style>.pro :is(#charge,#atlas,#pack,#fire,.tool,#heal){display:none!important}#skipPro{position:fixed;z-index:4;right:calc(4% + 56px);top:max(25px,env(safe-area-inset-top));padding:10px 13px;border-radius:20px;font-size:13px;background:#10232ecc}#rewatch{margin-top:8px;background:none;border-color:#ffffff30}</style>
 <div id=talk hidden><section role=dialog aria-label="Conversa">
 <div id=who><canvas id=face></canvas><div><b id=whoName></b><span id=whoJob></span></div><button id=talkX aria-label="Fechar a conversa">×</button></div>
 <p id=words aria-live=polite></p>
@@ -245,4 +246,4 @@ header{left:4%}#reset{right:4%}#pack{right:calc(4% + 52px);font-size:13px;paddin
 #mods img{grid-row:1/4;width:44px;height:44px;object-fit:contain;align-self:center}
 @media(max-height:540px) and (min-width:620px){#shop{width:min(760px,100%)}#loadout{display:grid;grid-template-columns:1fr 1fr;gap:12px}#body3d{height:calc(100vh - 110px);min-height:215px}#bag{gap:4px}#shop #bag button{aspect-ratio:1.25}}
 </style>
-<script type=module src="brasa.js?v=fonte"></script></html>
+<script type=module src="brasa.js?v=prologo"></script></html>

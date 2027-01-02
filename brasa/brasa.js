@@ -1,14 +1,21 @@
 import {defense,energy,loot,nextRepair,pulse,replace} from './gear.js?v=patio'
-import {prepare,landscape,collide,mapView,bounds,terrain,openGate,addArt} from './world.js?v=fonte'
+import {prepare,landscape,collide,mapView,bounds,terrain,openGate,addArt,addPlace,swapArt} from './world.js?v=prologo'
 import {flame} from './fire.js?v=piloto'
-import {LIFE,water as waterJet,frost,flake,stain,cluster,blaze,smoke,slick,pull} from './efeitos.js?v=fonte'
-import {MODULES,modules,lights,assemble,scatter,pieces,docking,arc,FIT} from './encaixes.js?v=fonte'
-import {workshop} from './workshop.js?v=fonte'
+import {LIFE,water as waterJet,frost,flake,stain,cluster,blaze,smoke,slick,pull} from './efeitos.js?v=prologo'
+import {MODULES,modules,lights,assemble,scatter,pieces,docking,arc,FIT} from './encaixes.js?v=prologo'
+import {workshop} from './workshop.js?v=prologo'
 import {bake,glow,setText,quality} from './perf.js?v=estacao'
-import {enemies,worth} from './inimigos.js?v=fonte'
-import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal,drawRack} from './estacao.js?v=fonte'
-import {inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,STATION_WEST,yard} from './patio.js?v=fonte'
-import {people,props,GOODS,script} from './gente.js?v=fonte'
+import {enemies,worth} from './inimigos.js?v=prologo'
+import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal,drawRack} from './estacao.js?v=prologo'
+import {inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,STATION_WEST,yard} from './patio.js?v=prologo'
+import {people,props,GOODS} from './gente.js?v=prologo'
+import {falas} from './falas.js?v=prologo'
+import {routines,campProps,campLayout} from './rotina.js?v=prologo'
+import {nara} from './nara.js?v=prologo'
+import {watchers} from './vigias.js?v=prologo'
+import {inHome,H_START,LAMP,POWER,HRADIO,LEVER,H_GATE,CHECK,home,homeLayout,night,hideSpots,swap} from './casa.js?v=prologo'
+import {homeProps} from './casa3d.js?v=prologo'
+import {opening,card} from './abertura.js?v=prologo'
 import * as T from './three.module.min.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
 const {sin,cos,PI,abs,min,max,sqrt,atan2}=Math,clamp=(x,a=0,b=1)=>max(a,min(x,b)),ease=a=>(a=clamp(a))*a*(3-2*a)
@@ -261,12 +268,12 @@ for(const {hip,knee} of feet){
 for(const [color,emissive,emissiveIntensity] of lights)materials[color]=new T.MeshStandardMaterial({color,emissive,emissiveIntensity,roughness:.45})
 const rigs=modules({ell,block,group},{face,chest,hands,feet}),pumpModel=rigs.pump[0],coldModel=rigs.cold[0]
 const foes=enemies({ell,block,band,group},scene)
-const folk=people({ell,block,band,group},scene)
+const folk=people({ell,block,band,group},scene),life=routines(folk,{fire:FIRE}),sis=nara({ell,block,band,group},scene),watch=watchers({ell,block,band,group},scene)
 const story=gear.story,water=$('water'),ice=$('ice')
 canal.bridges.push(...story.bridges)
 let stun=0,wetAim=0,iceAim=0,lookWest=0,casts=[],marks=[],install=null
 const talk=$('talk'),oilButton=$('oil'),healButton=$('heal'),panel=()=>!term.hidden||!talk.hidden
-let pools=[],oilAim=0,fallen=0,calm=9,ouch=0,floats=[],gateFire=0
+let pro=null,pools=[],oilAim=0,fallen=0,calm=9,ouch=0,floats=[],gateFire=0
 const term=$('term'),termBar=$('termBar'),termLog=$('termLog'),termGo=$('termGo')
 const has=slot=>gear.equipped[slot]&&gear.alt[slot]===true
 // O que o corpo mostra agora. Quando difere do inventário, o encaixe é animado.
@@ -305,6 +312,7 @@ function service(dt){
  }
 }
 function salvage(){
+ if(pro)return proAct()
  if(!playable()||shop.open||!mapShade.hidden||panel()||fit||!near)return
  if(near.act){near.act();near=null;extract.hidden=true;return}
  let msg=loot(gear,near.wreck)
@@ -319,7 +327,7 @@ function travel(to){
  casts=[];marks=[];finishShot();clearInput();power=vx=vz=stun=0
  p.set(to.x,0,to.z);q.set(to.x+1.3,0,to.z+.7)
  bot.visible=drop.visible=false;burst=[];born=0;respawn=t+2.5
- pools=[];for(const n of folk)n.root.visible=inYard(p.x)
+ pools=[];story.place=inYard(p.x)?'patio':inStation(p.x)?'estacao':'';shop.save();for(const n of folk)n.root.visible=inYard(p.x);for(const k in life.props)life.props[k].visible=inYard(p.x)
  if(inYard(p.x)){
   foes.reset(story,p.x);story.yard=true;shop.save()
   say(story.met?'Pátio de carga':'Tem fumaça de fogueira. Alguém mora aqui.',4)
@@ -334,7 +342,7 @@ function points(){
   out.push({...Y_RETURN,label:'Voltar à estação',act:()=>travel(STATION_WEST)},{...Y_WEST,label:'Ver a placa',act:()=>say(story.told?'Clínica de fronteira · próxima etapa, ainda em construção.':'Portão para a fronteira. Trancado por enquanto.',3)})
   out.push({...RADIO,near:3,label:'Ouvir a gravação',act(){
    if(!story.crane)return say('O Guindaste não deixa ninguém chegar perto do rádio.',3)
-   openTalk({id:'radio',name:'Rádio do pátio',job:'gravação das 3h07',color:'#ffb13a'},{lines:['03:07:00. Sinal de origem: oeste. Comando curto, repetido três vezes: VOLTAR.','03:07:04. Respostas na costa, no deserto e no norte. Todas as máquinas ao mesmo tempo.','03:19:40. Outra transmissão. Voz humana, ofegante: “Se alguém ouvir, estou indo atrás do sinal. Parei na clínica da fronteira. Não deixem religar mais nenhuma.”'],set:'radio'})
+   openTalk({id:'radio',name:'Rádio do pátio',job:'gravação das 3h07',color:'#ffb13a'},{lines:[...falas.radioPatio,falas.radioPatioVoz],set:'radio'})
   }})
   return out
  }
@@ -541,7 +549,7 @@ const face2d=$('face'),lines2=$('words'),picks=$('picks'),market=$('market')
 function openTalk(who,say_){
  finishShot();clearInput();power=vx=vz=0
  notice.hidden=true
- const plan=say_||script(who.id,story,shop.data.serial)
+ const plan=say_||falas[who.id](story,shop.data.serial)
  chat={who,plan,lines:plan.lines,at:0,shown:0,clock:0,mode:'lines'}
  talk.hidden=false;talk.style.setProperty('--hue',who.color);setText($('whoName'),who.name);setText($('whoJob'),who.job)
  market.hidden=true;lines2.hidden=false;talkView()
@@ -567,9 +575,100 @@ function endTalk(){
  const {plan,who}=chat;closeTalk()
  if(plan.set)story[plan.set]=true
  if(plan.coins){gear.coins+=plan.coins;say('+'+plan.coins+' sucata da Jade. O caminho agora é a clínica da fronteira.',5)}
+ plan.then?.()
  if(plan.set==='radio')say('Gravação copiada. Mostre à Jade.',4)
  shop.save()
  if(plan.give==='oil'&&!(story.oil&&gear.alt[5]===true&&gear.equipped[5]))plug([MODULES.find(m=>m.key==='oil')])
+}
+// ---------------------------------------------------------------- abertura e prólogo
+// pro existe só durante a noite na oficina: o viajante anda sem o Brasa e sem combate.
+const host=document.body,skipPro=$('skipPro'),framing={heroi:[.35,1.8,1.45],raposa:[.4,1.05,.75],jade:[.2,1.8,1.5],tonho:[-.2,1.9,1.55],nara:[.25,1.95,1.72],aranha:[.5,1.3,.7],rolo:[.5,1.9,1.1],regador:[.4,1.7,1.1],guarda:[.35,2.1,1.5],ima:[.4,1.6,1.4],empilhadeira:[.6,1.7,1.05],guindaste:[.7,3.4,2.5]}
+let film=null
+// Retrato 3D com fundo transparente para os quadros da abertura.
+function photo(id,w=520,h=640){
+ const name=id.replace('-costas',''),[yaw,half,y]=framing[name],cv=document.createElement('canvas');cv.width=w;cv.height=h
+ const o={heroi:player,raposa:pet,jade:folk[0].root,tonho:folk[1].root,nara:sis.root}[name]||foes.list.find(e=>e.type===name).root
+ const keep=[o.visible,o.position.clone(),o.rotation.y,hero.rotation.y,upper.visible,lower.visible]
+ o.visible=true;o.position.set(0,0,0);o.rotation.y=yaw+(name===id?0:3.1);if(o===player){hero.rotation.y=0;upper.visible=lower.visible=false;for(const a of armor)a.o.visible=false;for(const k in rigs)for(const a of rigs[k])a.visible=false}
+ shoot(cv,o,half,y,.2);scene.add(o)
+ o.visible=keep[0];o.position.copy(keep[1]);o.rotation.y=keep[2];hero.rotation.y=keep[3];upper.visible=keep[4];lower.visible=keep[5];redraw=true
+ return cv
+}
+function begin(){
+ // Quem já jogava antes da abertura existir segue de onde estava.
+ if(story.begun===undefined&&(shop.data.owned||gear.kills||Object.keys(gear.scrap).length))story.begun=story.letter=true
+ if(!story.begun)return story.home?enterHome():showOpening(enterHome)
+ if(!story.armed)return restart()
+ // Retoma no último lugar visitado, já com o Brasa no braço.
+ restart();t=max(t,20);start=t-10;equip.hidden=true
+ if(story.place==='patio')travel(Y_ENTRY);else if(story.place==='estacao')travel(ENTRY)
+}
+function showOpening(next){
+ restart();equip.hidden=true;setText(hint,'')
+ film=opening({host,photo,onEnd(){film=null;redraw=true;last=performance.now();next()}});film.play()
+}
+$('rewatch').onclick=()=>{toggleMap();film=opening({host,photo,onEnd(){film=null;redraw=true;last=performance.now()}});film.play()}
+// CHECK vai da porta ao portão: vale o último alcançado no quintal.
+const safe=()=>home.step<3?H_START:CHECK[pro.mark]
+function enterHome(){
+ resetBot();clearInput();vx=vz=power=pose=0;start=-1;zoom=1;focusX=focusZ=0;relic.visible=false;equip.hidden=button.hidden=true;stick.hidden=false
+ home.step=story.home||0;home.gate=home.step>3
+ pro={caught:0,lines:0,mark:home.step>3?CHECK.length-1:0};swapArt('h:',swap(home.gate,home.step>1))
+ const at=home.step?safe():H_START;p.set(at.x,0,at.z);q.set(at.x-1,0,at.z+.7);heading=dir=-.6
+ watch.reset(home.step);document.body.classList.add('pro');$('hud').className='play';skipPro.hidden=false
+ say(falas.etapas[home.step].aviso,4);expiry=t+4
+}
+function stepTo(n){
+ home.step=story.home=n;shop.save()
+ swapArt('h:',swap(n>3,n>1))
+ if(n===3)watch.reset(3)
+ say(falas.etapas[n].aviso,4)
+}
+const HOME_ACTS=()=>[[LAMP,'Pegar a lanterna',()=>stepTo(1)],[POWER,'Ligar a força',()=>stepTo(2)],[HRADIO,'Ouvir o rádio',()=>openTalk({id:'radio',name:'Rádio velho',job:'ligou sozinho às 3h07',color:'#ffb13a'},
+ {lines:[...falas.radio,...falas.recado],then:()=>stepTo(3)})],[LEVER,'Puxar a alavanca',()=>{home.gate=true;stepTo(4)}],[null]][home.step]
+function proAct(){
+ if(panel()||pro.caught||!near)return
+ near.act();near=null;extract.hidden=true
+}
+function proTick(dt){
+ sparks(dt);if(t>expiry)notice.hidden=true
+ if(pro.caught){
+  const was=pro.caught;pro.caught+=dt
+  if(was<.6&&pro.caught>=.6){const a=safe();p.set(a.x,0,a.z);q.set(a.x+.9,0,a.z+.6);watch.reset(3);vx=vz=0}
+  if(pro.caught>1.2)pro.caught=0
+  return
+ }
+ const [at,label,act]=HOME_ACTS();near=null
+ if(at&&Math.hypot(at.x-p.x,at.z-p.z)<1.95)near={...at,label,act}
+ extract.hidden=!near;if(near)setText(extract,near.label)
+ setText(hint,near?near.label:falas.etapas[home.step].objetivo)
+ if(home.step>=3)for(let i=pro.mark+1;i<CHECK.length;i++)if(Math.hypot(CHECK[i].x-p.x,CHECK[i].z-p.z)<1.8)pro.mark=i
+ pro.hidden=home.step>=3&&hideSpots.some(h=>Math.hypot(h.x-p.x,h.z-p.z)<h.r)
+ watch.update(dt,t,p,{hidden:pro.hidden||home.step>3,onSeen(){if(pro.caught)return;pro.caught=.001;clearInput();say(falas.visto[pro.lines++%falas.visto.length],3.2)}})
+ if(home.step===4&&p.x<H_GATE.x-.5)endHome()
+}
+function endHome(){
+ story.begun=true;story.home=5;shop.save();leaveHome()
+ film=card({host,title:falas.cartao.titulo,text:falas.cartao.linhas.join(' '),onEnd(){film=null;redraw=true;last=performance.now();arrive()}})
+}
+function leaveHome(){pro=null;watch.hide();document.body.classList.remove('pro');skipPro.hidden=true;notice.hidden=extract.hidden=true;near=null;restart();equip.hidden=true}
+// Na estrada, o bilhete da Nara antes de vestir o braço.
+function arrive(){
+ restart();if(story.letter)return
+ equip.hidden=true
+ openTalk({...sis,name:'Bilhete da Nara',job:'preso no braço, à beira da estrada'},{lines:falas.brasa.bilhete,then(){story.letter=true;equip.hidden=false}})
+}
+skipPro.onclick=()=>{if(pro&&!pro.caught)endHome()}
+function proLabels(){
+ const lights=[{x:p.x,z:p.z,r:home.step?5.2:2.5},{x:q.x,z:q.z,r:1.3}]
+ if(home.step>=3)for(const e of watch.list)lights.push({x:e.x??e.pos?.x??e.root.position.x,z:e.z??e.pos?.z??e.root.position.z,r:1.7,cor:'255,154,90'})
+ night(c,W,H,S,screen,lights,t,home.step>1?.72:.9)
+ if(home.step>=3)watch.marks(c,screen,S,t)
+ const goal=HOME_ACTS()[0]||H_GATE,[x,y]=screen(goal),b=y-S*1.7-4*abs(sin(t*3))
+ if(x>40&&x<W-40&&y>110&&y<H-120){c.fillStyle='#ffe29a';c.strokeStyle='#14202a';c.lineWidth=3;c.beginPath();c.moveTo(x-9,b-10);c.lineTo(x+9,b-10);c.lineTo(x,b+3);c.closePath();c.stroke();c.fill()}
+ pointer(goal)
+ if(pro.hidden){const [a,d]=screen({x:p.x,y:2.7,z:p.z});c.font='800 12px Brasa,system-ui';c.textAlign='center';c.fillStyle='#8fe0b0';c.fillText('ESCONDIDO',a,d-6)}
+ if(pro.caught){c.globalAlpha=clamp(1-abs(pro.caught-.6)/.55);c.fillStyle='#05080c';c.fillRect(0,0,W,H);c.globalAlpha=1}
 }
 function openMarket(){
  market.hidden=false;lines2.hidden=true;chat.key='';marketView('Escolha o que levar.')
@@ -608,7 +707,7 @@ function talkTick(dt){
  }
  chat.nod=max(0,(chat.nod||0)-dt*1.5)
  const at=n.root.position.clone(),turn=n.face;n.face=.18;n.animate(chat.clock,.18,speaking?1:chat.nod);n.root.position.set(0,0,0)
- shoot(face2d,n.root,n.half,n.mid,.22);scene.add(n.root);n.root.position.copy(at);n.face=turn
+ const seen=n.root.visible;n.root.visible=true;shoot(face2d,n.root,n.half,n.mid,.22);scene.add(n.root);n.root.visible=seen;n.root.position.copy(at);n.face=turn
  if(gl)r.render(scene,cam)
 }
 // Herói vivo no centro: gira com o dedo e mostra a peça se encaixando.
@@ -875,7 +974,8 @@ function spawn(){
  born=t;bot.visible=true;hp=100
 }
 function tick(dt){
- if(!playable())return
+ if(!playable()){if(pro)proTick(dt);return}
+ if(!story.armed){story.armed=true;shop.save()}
  if(fit){setText(hint,'Toque para pular');sparks(dt);return}
  storyTick()
  salvageHUD()
@@ -917,8 +1017,9 @@ function tick(dt){
  setText(hint,drop.visible?'Recolha o material':near?near.label||'Extraia peças da máquina':!energy(gear)?'Chama piloto · Aproxime-se e ataque':!bot.visible?'Explore a estrada':shop.data.owned?'Segure a chama para atacar':finePointer.matches?'WASD para andar · Segure espaço para atacar':'Segure a chama para atacar')
 }
 function labels(){
- if(!playable())return
+ if(!playable()){if(pro)proLabels();return}
  places()
+ if(inYard(p.x))life.labels(c,screen,S,t)
  for(let s of burst){let [x,y]=screen(s);glow(c,x,y,11,11,s.color||'#ffbb36');c.fillStyle=s.color||'#fff1a2';c.fillRect(x,y,4,4)}
  fires()
  indicators()
@@ -961,8 +1062,10 @@ function places(){
   at(RETURN,drawSign,'ROTA 07 ▶',true);at(WEST_SIGN,drawSign,'◀ PÁTIO DE CARGA',false);at(LOG,drawTerminal,t)
   const [rx,ry]=screen(PUMP);drawRack(p.z>PUMP.z?back:c,rx,ry,S,t,story.pump&&story.cold)
  }
- // Seta para o próximo objetivo quando ele está fora da tela.
- const g=fit?null:goal()
+ pointer(fit?null:goal())
+}
+// Seta para o próximo objetivo quando ele está fora da tela.
+function pointer(g){
  if(!g)return
  const [x,y]=screen(g)
  if(x>40&&x<W-40&&y>110&&y<H-150)return
@@ -1011,6 +1114,7 @@ function monsters(){
 }
 const front=$('front').getContext('2d'),mapShade=$('mapShade')
 function toggleMap(){
+ if(pro)return
  if(shop.open)return
  clearInput();mapShade.hidden=!mapShade.hidden
  if(!mapShade.hidden)mapView($('chart').getContext('2d'),p)
@@ -1027,7 +1131,7 @@ function size(){
 }
 size();window.onresize=()=>{detail.reset(true);size()}
 function frameCamera(){
- let unit=min(W/9.2,H/11.7),travel=start<0?0:ease((t-start-3.55)/1.2)
+ let unit=min(W/9.2,H/11.7),travel=pro?1:start<0?0:ease((t-start-3.55)/1.2)
  S=(unit+(min(W/11.6,H/13.8)-unit)*travel)*zoom
  ox=W*.5-(focusX+p.x*travel)*S;oy=H*(.62-.05*travel)-(focusZ+p.z*travel)*S*.72
  let x=(W*.5-ox)/S,z=(H*.5-oy)/(.72*S)
@@ -1047,9 +1151,11 @@ function take(){
  if(start>=0)return
  clearInput();start=t;equip.hidden=true;hint.textContent='Encaixando a braçadeira…'
 }
-$('reset').onclick=restart;equip.onclick=take
+$('reset').onclick=()=>pro?enterHome():restart();equip.onclick=take
 function playable(){return start>=0&&t-start>3.85}
 window.onkeydown=e=>{
+ if(film)return
+ if(pro&&e.code==='KeyF'&&talk.hidden){if(!e.repeat)proAct();return}
  if(e.code==='KeyM'||(!mapShade.hidden&&e.code==='Escape')){toggleMap();return}
  if(!mapShade.hidden)return
  if(!talk.hidden){talkKey(e);return}
@@ -1061,7 +1167,7 @@ window.onkeydown=e=>{
  if(e.code==='KeyC')useOil()
  if(e.code==='KeyH')useKit()
  if(e.code==='KeyI'&&playable()){inventory();return}
- if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();if(start<0)take();else if(playable())held=true}
+ if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();if(pro)proAct();else if(start<0)take();else if(playable())held=true}
  if(e.code==='KeyR')restart()
  keys.add(e.code)
 }
@@ -1079,10 +1185,10 @@ function point(e){
 }
 window.onpointerdown=e=>{
  if(fit&&!e.target.closest('#reset')){skipFits();return}
- if(!mapShade.hidden||shop.open||e.target.closest('#atlas,#mapShade,#reset,#equip,#pack,#extract,#water,#ice,#oil,#heal,#modal,#term,#talk'))return
- if(start<0){take();return}
- if(!playable())return
- if(e.target.closest('#fire')||e.pointerType==='mouse'&&!e.target.closest('#stick')||e.clientX>W*.5&&!e.target.closest('#stick')){
+ if(!mapShade.hidden||shop.open||e.target.closest('#atlas,#mapShade,#reset,#equip,#pack,#extract,#water,#ice,#oil,#heal,#modal,#term,#talk,#skipPro')||film)return
+ if(start<0&&!pro){take();return}
+ if(!playable()&&!pro)return
+ if(!pro&&(e.target.closest('#fire')||e.pointerType==='mouse'&&!e.target.closest('#stick')||e.clientX>W*.5&&!e.target.closest('#stick'))){
  auto=!!e.target.closest('#fire');aim=e.pointerId;held=true;fireAngle=dir
  if(e.target.closest('#fire'))button.setPointerCapture(aim)
  }else{
@@ -1109,11 +1215,11 @@ function update(dt){
  let key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b)),mx=dx+key('D','Right')-key('A','Left'),mz=dz+key('S','Down')-key('W','Up'),len=max(1,Math.hypot(mx,mz))
  fitTick(dt);dress()
  stun=max(0,stun-dt)
- if(stun>0||fit||fallen)mx=mz=0
+ if(stun>0||fit||fallen||pro?.caught)mx=mz=0
  if(playable())service(dt)
  let firing=locked?age>1.97&&age<3.62:playable()&&held&&!repair&&!stun&&!fit&&!fallen
  let u=1-Math.exp(-dt*16)
- vx+=((playable()?mx/len:0)-vx)*u;vz+=((playable()?mz/len:0)-vz)*u
+ vx+=((playable()||pro?mx/len:0)-vx)*u;vz+=((playable()||pro?mz/len:0)-vz)*u
  let v=Math.hypot(vx,vz)
  if(v>.1&&!held)dir=fireAngle=atan2(vx,vz)
  if(firing&&aim===null&&v>.15)fireAngle=atan2(vx,vz)
@@ -1127,7 +1233,7 @@ function update(dt){
  button.classList.toggle('active',firing)
  let lift=ease((age-.23)/.91)
  let show=ease((age-.15)/.85)*(1-ease((age-3.2)/.83))
- let move=6.35*dt*(firing?.46:1),edges=bounds(p.x)
+ let move=6.35*dt*(firing?.46:pro?.66:1),edges=bounds(p.x)
  p.x=clamp(p.x+vx*move,edges.x0,edges.x1);p.z=clamp(p.z+vz*move,edges.z0,edges.z1);collide(p)
  let d=1-Math.exp(-dt*7)
  let desired=locked?.7+pose*.78:held?fireAngle:v>.08?dir:attached?.56:.62
@@ -1157,16 +1263,16 @@ function update(dt){
   }
  }
  {const k=fallen?ease(fallen/.55):0;hero.rotation.x=-1.42*k;hero.position.y=.34*k}
- if(inYard(p.x))for(const n of folk){const a=n.at,d=Math.hypot(p.x-a.x,p.z-a.z);n.animate(t,d<6?atan2(p.x-a.x,p.z-a.z):n.turn)}
+ if(inYard(p.x))life.update(dt,t,p,story,panel())
  let tx=p.x+(p.x<edges.x0+1.6?1.38:-1.38),tz=p.z+.7
- if(playable()&&v>.1){tx=p.x-1.64*vx-.58;tz=p.z-1.64*vz+.42}
+ if((playable()||pro)&&v>.1){tx=p.x-1.64*vx-.58;tz=p.z-1.64*vz+.42}
  let a=tx-q.x,b=tz-q.z,l=Math.hypot(a,b)
  q.x=clamp(q.x+a*dt*4,edges.x0-.4,edges.x1+.4);q.z+=b*dt*4;collide(q,.23);if(q.distanceTo(p)>4)q.copy(p)
  petDir+=angleDiff(t<lookWest?-PI/2:l>.3?atan2(a,b):.56,petDir)*d;fox.rotation.y=petDir
  petPhase+=dt*17;let gait=sin(petPhase)*min(1,l*1.8)
  legs.forEach((o,i)=>{o.rotation.x=gait*(i?1:-1)*.79;arms[i].rotation.x=-o.rotation.x})
  body.position.y=.69+.025*sin(4*t)+.08*abs(gait);tail.rotation.y=.93+.49*sin(4*t);head.rotation.set(-.46,.12*sin(t*2),.12*cos(t*2));eyes.forEach(o=>o.scale.y=1-.93*Math.pow(max(0,cos(t*2.3)),90))
- upper.visible=lower.visible=attached;relic.visible=!attached
+ upper.visible=lower.visible=attached;relic.visible=!attached&&!pro
  if(!attached){
  let dest=upper.getWorldPosition(scratch),rot=upper.getWorldQuaternion(turnAt)
  relic.position.set(item.x-.59,.49+sin(t*2.6)*.075,item.z).lerp(dest,lift)
@@ -1183,10 +1289,11 @@ function ground(){
  landscape(back,front,S,ox,oy,p,W,H,t)
  marks=marks.filter(o=>t-o.born<2.8)
  for(const o of marks){const [x,y]=screen(o);if(x>-99&&x<W+99&&y>-99&&y<H+99)stain(back,x,y,S,o.kind,t-o.born,o.x*7+o.z)}
+ if(pro&&home.step>=3)watch.cones(back,screen,S,t)
  for(const o of pools){const [x,y]=screen(o);if(t>o.born&&x>-80&&x<W+80&&y>-60&&y<H+60)slick(back,x,y,S,t,o.x*5+o.z,min(1,(t-o.born)*5)*(o.lit?max(.3,1-(t-o.lit)/4.6):min(1,(16-t+o.born))))}
  if(inYard(p.x))for(const n of folk){const [x,y]=screen(n.at);glow(back,x+S*.1,y,S*1.1,S*.5,'#1a1114cf')}
  for(let o of [p,q,item]){
- if(o===item&&start>=0&&t-start>1.1)continue
+ if(o===item&&(pro||start>=0&&t-start>1.1))continue
  let [x,y]=screen(o),k=S*(o===p?1.12:.78)
  glow(back,x+.18*k,y,k,.46*k,'#1e1419d9')
  glow(back,x,y,k*.61,k*.25,'#1a1114cf')
@@ -1275,7 +1382,7 @@ function overlay(){
  c.beginPath();c.arc(W*((j*.373+.027*sin(j+t))%1),H*a,.6+j%3*.38,0,7);c.fill()
  }
  c.globalAlpha=1
- if(start<0){
+ if(start<0&&!pro){
  let [x,y]=screen(item);y-=S*(1.39+.065*sin(t*4))
  c.save();c.translate(x,y);c.rotate(PI/4);c.fillStyle='#412813';c.strokeStyle='#ffe284';c.lineWidth=2.6;c.fillRect(-11,-11,22,22);c.strokeRect(-11,-11,22,22);c.fillStyle='#ffcb4d';c.fillRect(-5,-5,10,10);c.restore()
  for(let j=0;j<18;j++){
@@ -1297,6 +1404,7 @@ let last=performance.now()
 // Telas de 120 Hz ou mais desenham um quadro sim, outro não: metade do gasto, ainda a 60 fps ou mais.
 const MIN_FRAME=10.5
 function loop(now){
+ if(film){last=now;requestAnimationFrame(loop);return}
  if(now-last<MIN_FRAME&&!redraw){requestAnimationFrame(loop);return}
  let interval=now-last
  let elapsed=clamp((now-last)/1000,0,1.65);last=now
@@ -1317,7 +1425,11 @@ function loop(now){
 function draw(){redraw=false;frameCamera();ground();overlay();labels();r.render(scene,cam)}
 // A fonte precisa estar pronta antes do primeiro texto no canvas; sem ela, o jogo segue com a do aparelho.
 const letters=Promise.race([Promise.all(['500 16px Brasa','800 16px Brasa'].map(f=>document.fonts?.load(f))).catch(()=>{}),new Promise(ok=>setTimeout(ok,2500))])
-Promise.all([prepare(),letters]).then(()=>{addArt(props({ell,block,band,group}).map(picture));if(story.path)openGate();redraw=true;restart();requestAnimationFrame(loop)}).catch(err=>{console.error(err);hint.textContent='Não foi possível abrir a estrada. Recarregue a página.'})
+Promise.all([prepare(),letters]).then(()=>{
+ addArt(props({ell,block,band,group}).map(picture))
+ const shots=(all,n)=>Object.fromEntries(Object.entries(all).map(([k,o],i)=>{const g=o.root||o;if(o.yaw)g.rotation.y=o.yaw;return [k,picture(g,n+i)]}))
+ addPlace('c:',campLayout(),shots(campProps(),3),true);addPlace('h:',homeLayout(),shots(homeProps({ell,block,band,group}),3))
+ if(story.path)openGate();redraw=true;begin();requestAnimationFrame(loop)}).catch(err=>{console.error(err);hint.textContent='Não foi possível abrir a estrada. Recarregue a página.'})
 function software(canvas){
  const c=canvas.getContext('2d'),f=document.createElement('canvas'),g=f.getContext('2d')
  let ratio=1,bg,cache=new Map(),dim,buf,depth
@@ -1358,7 +1470,7 @@ function software(canvas){
  },
  render(){
  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,W,H)
- for(let root of [player,pet,relic,bot,drop,...foes.list.map(e=>e.root),...folk.map(n=>n.root)].filter(o=>o.visible).sort((a,b)=>a.position.z-b.position.z)){
+ for(let root of [player,pet,relic,bot,drop,...foes.list.map(e=>e.root),...folk.map(n=>n.root),...watch.roots].filter(o=>o.visible).sort((a,b)=>a.position.z-b.position.z)){
  origin=root.position;root.updateMatrixWorld(true);buf.data.fill(0);depth.fill(-100)
  root.traverseVisible(o=>{if(o.isMesh)model(o,dim/5.8)})
  let [x,y]=screen({x:origin.x,z:origin.z})

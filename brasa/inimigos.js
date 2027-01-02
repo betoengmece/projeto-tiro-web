@@ -1,7 +1,7 @@
 // Monstros da estação: modelos, comportamento e reação à água, ao gelo e ao fogo.
 import * as T from './three.module.min.js'
-import {collide} from './world.js?v=fonte'
-import {inYard,yard,GATE} from './patio.js?v=fonte'
+import {collide} from './world.js?v=prologo'
+import {inYard,yard,GATE} from './patio.js?v=prologo'
 const {sin,cos,hypot,atan2,max,min,abs}=Math
 export const kinds={
  aranha:{name:'Tecelã',hp:45,r:.55,speed:3.3,sight:9,bar:'#ff7752',tall:1.3},
