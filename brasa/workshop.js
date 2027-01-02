@@ -1,4 +1,5 @@
 import {pilotPercent} from './fire.js?v=piloto'
+import {MODULES} from './encaixes.js?v=inv'
 import {initGear,slots,parts,types,life,energy,replace} from './gear.js?v=estacao'
 const $=id=>document.getElementById(id)
 const key='brasa:arm:01'
@@ -19,33 +20,133 @@ export function workshop(reset){
  const g=initGear(arm)
  const icons=['M5 26V14Q5 4 18 4T31 14V26L24 32H12ZM5 15L18 18L31 15M11 19V24L16 26M25 19V24L20 26','M12 5H24L29 12L25 23H11L7 12ZM10 23V30H26V23M14 30V34H22V30M14 9V18H22V9Z','M3 9L12 4L18 10L24 4L33 9L29 17L26 16V29L18 33L10 29V16L7 17ZM10 16L18 21L26 16M18 21V30','M10 4H26L24 17L29 13L31 18L24 31H12L6 20ZM9 14H24M12 24H24M15 17V22M20 17V22','M6 5H30L32 30L21 32L18 16L15 32L4 30ZM6 10H30M5 22L15 25M31 22L21 25','M6 5H16V30H2V25L7 20ZM30 5H20V30H34V25L29 20ZM6 12H16M20 12H30M3 26H16M20 26H33']
  let mode='gear',kind=0
- // Módulos de cada espaço. Em gear.alt, true é o primeiro e 2 é o segundo.
- const extras={0:[['Clarão','flash',true]],2:[['Frio','cold',true],['Blindagem','armor',2]],3:[['Bomba','pump',true],['Bobina','coil',2]],4:[['Pistão','piston',true]],5:[['Óleo','oil',true]]}
- const nameOf=i=>g.alt[i]?extras[i].find(e=>e[2]===g.alt[i])[0]:parts[i]
- const owned=i=>(extras[i]||[]).filter(e=>g.story[e[1]]).map(e=>e[2]),owns=i=>owned(i).length
+ // ---- mochila: 15 casas; cada item guarda o lugar em que foi deixado.
+ // Itens: p0..p5 peça comum, m:chave módulo, w0..w2 fio. art vem de brasa.js e desenha o modelo 3D.
+ const CELLS=15,art={thumb:()=>'',changed(){}},places=['na cabeça','no braço direito','no corpo','no braço esquerdo','nas coxas','nas botas']
+ let picked=null,move=null
+ const mod=(i,alt)=>MODULES.find(m=>m.slot===i&&m.alt===alt)
+ const worn=i=>i===1?'brasa':!g.equipped[i]?null:g.alt[i]?'m:'+mod(i,g.alt[i]).key:'p'+i
+ const count=id=>id[0]==='w'?g.stock[+id[1]]:id[0]==='p'?g.found[+id[1]]-(worn(+id[1])===id?1:0):g.story[id.slice(2)]&&!slots.some((_,i)=>worn(i)===id)?1:0
+ function info(id){
+  if(id==='brasa')return {name:'Brasa',slot:1,text:'Lança-chamas · '+energy(g)+'% de energia'}
+  if(id[0]==='w'){const k=+id[1];return {name:'Fio '+types[k].toLowerCase(),slot:1,text:life[k]+' tiros · arraste até o Brasa para trocar um fio rompido'}}
+  if(id[0]==='p')return {name:parts[+id[1]],slot:+id[1],text:'Peça comum · só visual'}
+  const m=MODULES.find(m=>m.key===id.slice(2));return {name:m.name,slot:m.slot,text:m.what[0].toUpperCase()+m.what.slice(1)+(m.live?'':' · só visual por enquanto')}
+ }
+ function bag(){
+  const all=['p0','p2','p3','p4','p5',...MODULES.map(m=>'m:'+m.key),'w0','w1','w2'].filter(id=>count(id)>0)
+  const b=Array.from({length:CELLS},(_,i)=>all.includes(g.bag?.[i])?g.bag[i]:null)
+  b.forEach((id,i)=>{if(id&&b.indexOf(id)!==i)b[i]=null})
+  for(const id of all)if(!b.includes(id))b[b.indexOf(null)]=id
+  return g.bag=b
+ }
+ const tile=id=>`<img src="${art.thumb(id)}" alt="" draggable=false>`
+ function note(text){$('gearNote').innerHTML='<span></span>';$('gearNote').firstChild.textContent=text}
+ function details(){
+  if(!picked)return note('Arraste uma peça até o corpo, ou de volta para a mochila.')
+  const d=info(picked),on=slots.some((_,i)=>worn(i)===picked)
+  $('gearNote').innerHTML=`<span><b>${d.name}</b><br>${d.text}</span>`+(picked[0]==='w'?'':`<button id=act>${picked==='brasa'?'Fios e chip':on?'Guardar':'Equipar'}</button>`)
+ }
+ function wear(i,id){
+  const from=g.equipped[i]?g.alt[i]||false:null,to=id===null?null:id[0]==='p'?false:MODULES.find(m=>m.key===id.slice(2)).alt
+  g.equipped[i]=to!==null;g.alt[i]=to||false
+  art.changed(i,from,to)
+ }
+ function refuse(el,text){note(text);el?.classList.remove('no');void el?.offsetWidth;el?.classList.add('no')}
+ // alvo: {slot} ou {cell}. Devolve sem mexer em nada quando a peça não serve ali.
+ function drop(id,from,to,el){
+  const d=info(id)
+  if(to.slot!==undefined){
+   if(from.slot===to.slot)return
+   if(to.slot<0)to.slot=d.slot
+   if(d.slot!==to.slot)return refuse(el,d.name+' só encaixa '+places[d.slot]+'.')
+   if(id[0]==='w'){
+    const i=g.lines.findIndex(l=>!l.left)
+    if(i<0)return refuse(el,'Os quatro fios do Brasa ainda funcionam.')
+    replace(g,i,+id[1]);picked='brasa'
+   }else{
+    // A peça que sai ocupa a casa da que entrou.
+    const old=worn(d.slot),b=bag(),at=b.indexOf(id);wear(d.slot,id)
+    if(old&&count(id)<1)b[at]=old
+    picked=id
+   }
+  }else if(from.slot!==undefined){
+   if(id==='brasa')return refuse(el,'O Brasa fica preso ao braço. Toque em Fios e chip para ajustá-lo.')
+   const b=bag();wear(from.slot,null)
+   const at=b.indexOf(id);if(at>=0)b[at]=null
+   if(to.cell>=0){const other=b[to.cell];b[to.cell]=id;if(other){const e=b.indexOf(null);b[e<0?to.cell:e]=other}}
+   picked=id
+  }else if(to.cell>=0){const b=bag(),a=b.indexOf(id);[b[a],b[to.cell]]=[b[to.cell],b[a]]}
+  save();garage()
+ }
  function garage(){
   $('loadout').hidden=mode!=='gear';$('weapon').hidden=mode==='gear'
   $('maintenance').hidden=mode!=='wires';$('chipPane').hidden=mode!=='chip'
   $('maint').classList.toggle('on',mode==='wires');$('puzzle').classList.toggle('on',mode==='chip')
   $('puzzle').disabled=!arm.owned;$('puzzle').textContent=arm.owned?'Chip':'Sem chip'
   $('automatic').checked=g.auto
-  $('gearGrid').innerHTML=slots.map((s,i)=>`<button data-part="${i}" class="${g.equipped[i]?'on':g.found[i]||owns(i)?'available':''}">${s}<svg viewBox="0 0 36 36" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="${icons[i]}"/></svg><span>${i===1?'Brasa · '+energy(g)+'%':g.equipped[i]?nameOf(i):g.found[i]||owns(i)?'Equipar':'Vazio'}</span></button>`).join('')
-  $('bag').textContent=parts.map((s,i)=>i!==1&&g.found[i]?s+' ×'+g.found[i]:'').filter(Boolean).join(' · ')||'Extraia peças das máquinas marcadas com ◆.'
+  if(mode==='gear'){
+   const cells=bag()
+   if(picked&&!count(picked)&&!slots.some((_,i)=>worn(i)===picked))picked=null
+   for(const [el,list] of [['slotsL',[0,1,4]],['slotsR',[2,3,5]]])$(el).innerHTML=list.map(i=>{
+    const id=worn(i)
+    return `<button data-slot="${i}" ${id?`data-item="${id}"`:''} class="${id?'full':''} ${id&&picked===id?'picked':''}" aria-label="${slots[i]}: ${id?info(id).name:'vazio'}">${id?tile(id):`<svg viewBox="0 0 36 36" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"><path d="${icons[i]}"/></svg>`}<small>${slots[i].replace('direito','dir.').replace('esquerdo','esq.')}</small></button>`}).join('')
+   $('bag').innerHTML=cells.map((id,i)=>id?`<button data-cell="${i}" data-item="${id}" class="full ${picked===id?'picked':''}" aria-label="${info(id).name}">${tile(id)}${count(id)>1?'<b>'+count(id)+'</b>':''}</button>`:`<button data-cell="${i}" tabindex=-1 aria-label="Casa vazia"></button>`).join('')
+   details()
+  }
   if(!g.stock[kind])kind=Math.max(0,g.stock.findIndex(Boolean))
   for(const el of document.querySelectorAll('.stock'))el.innerHTML=types.map((s,i)=>`<button class="${mode==='wires'&&kind===i&&g.stock[i]?'selected':''}" data-kind="${i}">${s}<b>×${g.stock[i]}</b><span>${life[i]} tiros</span></button>`).join('')
   $('lines').innerHTML=g.lines.map(({type,left,wait},i)=>`<div><div class=row><b style="color:${colors[i]}">${i+1} · ${types[type]}</b>${left?'<span>'+left+' / '+life[type]+'</span>':'<em>Rompido</em><button data-fix="'+i+'" '+(g.stock[kind]?'':'disabled')+'>Trocar</button>'}</div><i style="--hue:${colors[i]};--v:${100*left/life[type]}%"></i></div>`).join('')
   $('how').textContent=g.stock.some(Boolean)?'Para trocar à mão, escolha o fio da reserva e toque em Trocar. A ligação do chip é mantida.':'Sem reserva. A chama piloto funciona sem fios. Derrote inimigos de perto ou extraia peças.'
  }
- $('gearGrid').onclick=e=>{
-  const i=Number(e.target.closest('button')?.dataset.part)
-  if(i===1)return show('wires')
-  if(!g.found[i]&&!owns(i)){$('gearNote').textContent='Procure '+parts[i].toLowerCase()+' nas máquinas marcadas com ◆.';return}
-  // Alterna entre guardado, peça comum e módulo da estação.
-  const list=[null,...(g.found[i]?[false]:[]),...owned(i)]
-  const next=list[(list.indexOf(g.equipped[i]?g.alt[i]||false:null)+1)%list.length]
-  g.equipped[i]=next!==null;g.alt[i]=next||false;save();garage()
-  $('gearNote').textContent=next===null?'Espaço livre':nameOf(i)+' · equipado'
+ // Arrastar e soltar. Um toque sem arrastar só seleciona.
+ const load=$('loadout'),carry=$('carry')
+ function under(x,y){
+  const el=document.elementFromPoint(x,y)?.closest('[data-slot],[data-cell],#doll,#bag')
+  if(!el)return null
+  return {el,to:el.dataset.slot!==undefined?{slot:+el.dataset.slot}:el.dataset.cell!==undefined?{cell:+el.dataset.cell}:el.id==='doll'?{slot:-1}:{cell:-1}}
  }
+ function letGo(){
+  move=null;carry.hidden=true
+  for(const el of load.querySelectorAll('.from,.fits,.over'))el.classList.remove('from','fits','over')
+ }
+ load.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('[data-item]')
+  if(!el||move||e.button>0)return
+  move={id:el.dataset.item,el,from:el.dataset.slot!==undefined?{slot:+el.dataset.slot}:{cell:+el.dataset.cell},x:e.clientX,y:e.clientY,pointer:e.pointerId,on:false}
+  load.setPointerCapture(e.pointerId)
+ })
+ load.addEventListener('pointermove',e=>{
+  if(!move||e.pointerId!==move.pointer)return
+  if(!move.on){
+   if(Math.hypot(e.clientX-move.x,e.clientY-move.y)<7)return
+   move.on=true;move.el.classList.add('from');carry.src=art.thumb(move.id);carry.hidden=false
+   load.querySelector('[data-slot="'+info(move.id).slot+'"]').classList.add('fits');art.face?.(info(move.id).slot,move.id)
+  }
+  // No toque, a peça fica um pouco acima do dedo.
+  const lift=e.pointerType==='touch'?34:0
+  carry.style.transform=`translate(${e.clientX}px,${e.clientY-lift}px) translate(-50%,-50%)`
+  const hit=under(e.clientX,e.clientY-lift)
+  for(const el of load.querySelectorAll('.over'))el.classList.remove('over')
+  if(hit&&hit.el!==move.el)hit.el.classList.add('over')
+ })
+ load.addEventListener('pointerup',e=>{
+  if(!move||e.pointerId!==move.pointer)return
+  const m=move,hit=m.on&&under(e.clientX,e.clientY-(e.pointerType==='touch'?34:0));letGo()
+  if(!m.on){picked=picked===m.id?null:m.id;garage();return}
+  if(hit)drop(m.id,m.from,hit.to,hit.el.dataset.slot!==undefined?hit.el:m.el)
+ })
+ load.addEventListener('pointercancel',letGo)
+ // Teclado: Enter seleciona; o botão do painel equipa ou guarda.
+ load.addEventListener('click',e=>{
+  if(e.target.id==='act'){
+   if(picked==='brasa')return show('wires')
+   const i=slots.findIndex((_,i)=>worn(i)===picked)
+   return i>=0?drop(picked,{slot:i},{cell:-1}):drop(picked,{},{slot:-1})
+  }
+  const el=e.target.closest('[data-item]')
+  if(el&&e.detail===0){picked=el.dataset.item;garage()}
+ })
  $('backGear').onclick=()=>show()
  $('maint').onclick=()=>show('wires')
  $('puzzle').onclick=()=>show('chip')
@@ -90,7 +191,7 @@ export function workshop(reset){
  mode=page;modal.scrollTop=0
  modal.hidden=false;selected=-1;tested=false;confirming=false;$('new').textContent='Novo braço';render()
  }
- function close(){modal.hidden=true;drag=null;$('ghost').hidden=true}
+ function close(){modal.hidden=true;drag=null;letGo();picked=null;$('ghost').hidden=true}
  function install(){arm.installed=true;save();render()}
  $('chip').onpointerdown=e=>{
  drag={i:4,x:e.clientX,y:e.clientY};$('chip').setPointerCapture(e.pointerId);$('chip').classList.add('chosen')
@@ -143,5 +244,5 @@ export function workshop(reset){
  if(!confirming){confirming=true;$('new').textContent='Apagar este braço e recomeçar?';return}
  arm=makeArm();arm.gear=g;save();close();$('chip').classList.remove('chosen');reset()
  }
- return {gear:g,save,get data(){return arm},get open(){return !modal.hidden},pickup(){arm.owned=true;save();show('chip')},show,close}
+ return {gear:g,save,art,get page(){return mode},get data(){return arm},get open(){return !modal.hidden},pickup(){arm.owned=true;save();show('chip')},show,close}
 }

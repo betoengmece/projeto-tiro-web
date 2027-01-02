@@ -2,8 +2,8 @@ import {energy,loot,nextRepair,pulse,replace} from './gear.js?v=estacao'
 import {prepare,landscape,collide,mapView,bounds,terrain} from './world.js?v=peca'
 import {flame} from './fire.js?v=piloto'
 import {LIFE,water as waterJet,frost,flake,stain,cluster} from './efeitos.js?v=fx'
-import {MODULES,modules,lights,assemble,scatter,pieces,docking,arc,FIT} from './encaixes.js?v=peca'
-import {workshop} from './workshop.js?v=peca'
+import {MODULES,modules,lights,assemble,scatter,pieces,docking,arc,FIT} from './encaixes.js?v=inv'
+import {workshop} from './workshop.js?v=inv'
 import {bake,glow,setText,quality} from './perf.js?v=estacao'
 import {enemies} from './inimigos.js?v=peca'
 import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal,drawRack} from './estacao.js?v=fx'
@@ -352,7 +352,7 @@ function storyTick(){
 const missing=()=>MODULES.filter(m=>!story[m.key])
 function termView(){
  const n=install?install.list.length:0,u=install?install.u:0
- $('mods').innerHTML||=MODULES.map(m=>`<button data-mod="${m.key}"><b>${m.name}</b><span>${m.place}</span><em></em></button>`).join('')
+ $('mods').innerHTML||=MODULES.map(m=>`<button data-mod="${m.key}"><img src="${shop.art.thumb('m:'+m.key)}" alt=""><b>${m.name}</b><span>${m.place}</span><em></em></button>`).join('')
  for(const el of $('mods').children){
   const m=MODULES.find(m=>m.key===el.dataset.mod),i=install?install.list.indexOf(m):-1,on=gear.equipped[m.slot]&&gear.alt[m.slot]===m.alt
   el.className=i>=0&&u*n<i+1?(u*n>=i?'busy':''):story[m.key]||i>=0?'ok':''
@@ -447,6 +447,96 @@ function fitLights(){
  c.fillStyle='#fff';c.font='800 20px system-ui';c.fillText(info.name,W/2,y+8)
  c.fillStyle='#b9cdd4';c.font='600 12px system-ui';c.fillText(fit.age<FIT.lock?'Conectando…':info.live?'Conectado':'Conectado · só visual por enquanto',W/2,y+26)
  c.restore()
+}
+// ---------------------------------------------------------------- retratos 3D do inventário
+// Os mesmos modelos do jogo, com luz própria. Usa um canto do canvas principal e copia o resultado.
+const studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,60),thumbs=new Map(),box3=new T.Box3()
+{const key=new T.DirectionalLight(0xfff0d8,2.6),rim=new T.PointLight(0x8fd0ff,26,12);key.position.set(-4,7,8);rim.position.set(3.5,3,-3);studio.add(key,rim,new T.HemisphereLight(0xffffff,0x8a8fa0,1.7))}
+const wires=[[0xd9793a,0xb35a24],[0xffad29,0xdf632e],[0x9ab1bf,0x3f5564]].map(([a,b])=>{
+ const o=new T.Group()
+ for(let j=-3;j<=3;j++)band(o,j%2?a:b,j*.068,.24,.034)
+ for(const j of [-1,1]){band(o,steel,j*.27,.32,.049);band(o,black,j*.325,.12,.01)}
+ return o
+})
+function shoot(cv,root,half,y,tilt){
+ const w=cv.width,h=cv.height,ctx=cv.getContext('2d')
+ ctx.clearRect(0,0,w,h)
+ if(!gl){r.portrait(ctx,root,w,h,half,y);return}
+ const k=min(1,canvas.width/w,canvas.height/h),a=w*k/D,b=h*k/D
+ Object.assign(lens,{left:-half*w/h,right:half*w/h,top:half,bottom:-half});lens.position.set(0,y+20*sin(tilt),20*cos(tilt));lens.lookAt(0,y,0);lens.updateProjectionMatrix()
+ studio.add(root)
+ r.setScissorTest(true);r.setScissor(0,0,a,b);r.setViewport(0,0,a,b);r.render(studio,lens)
+ ctx.drawImage(canvas,0,canvas.height-h*k,w*k,h*k,0,0,w,h)
+ r.setScissorTest(false);r.setViewport(0,0,W,H)
+}
+const views={brasa:[.5,-.5],'m:flash':[.35,0],'m:cold':[2.6,0],'m:coil':[.3,-.55],'m:pump':[-.5,-.5],'m:armor':[.35,0],'m:piston':[-.3,0],'m:oil':[-.5,0],p3:[.5,-.5]}
+shop.art.thumb=id=>{
+ if(thumbs.has(id))return thumbs.get(id)
+ const holder=new T.Group(),turn=group(holder),slot=+id[1],m=MODULES.find(m=>'m:'+m.key===id)
+ const list=id==='brasa'?[upper,lower]:id[0]==='w'?[wires[slot]]:m?rigs[m.key]:rootsOf(slot,false)
+ list.forEach((o,i)=>{
+  const copy=o.clone();copy.visible=true;turn.add(copy)
+  const pair=id!=='brasa'&&list.length>1,k=i*2-1
+  copy.position.set(pair?k*.25:0,pair?k*.17:id==='brasa'&&i?-.343:0,pair?-k*.1:0)
+ })
+ const [yaw,roll]=views[id]||[.5,id[0]==='w'?-.9:0];turn.rotation.set(0,yaw,roll)
+ holder.updateMatrixWorld(true);box3.setFromObject(holder)
+ const size=box3.getSize(new T.Vector3()),mid=box3.getCenter(new T.Vector3())
+ turn.position.copy(mid).negate()
+ const cv=document.createElement('canvas');cv.width=cv.height=176
+ shoot(cv,holder,max(size.x,size.y*.92+size.z*.4)*.49,0,.42);studio.remove(holder);redraw=true
+ const url=cv.toDataURL();thumbs.set(id,url);return url
+}
+// Herói vivo no centro: gira com o dedo e mostra a peça se encaixando.
+const doll=$('doll'),DT=.3,DH=1.78,DY=1.5
+let dollOn=false,dollClock=0,yaw=.3,yawTo=.3,spin=null,dollFit=null,dollWait=0
+shop.art.face=(slot,id)=>{yawTo=MODULES.find(m=>'m:'+m.key===id)?.turn??(slot===3?-.6:slot===1?.55:.3)}
+shop.art.changed=(slot,from,to)=>{
+ if(dollFit)settle()
+ dollFit={slot,from,to,age:0};if(to!==null)yawTo=fitInfo(dollFit).turn
+}
+function settle(){for(const a of [dollFit.to,dollFit.from])assemble(rootsOf(dollFit.slot,a),dollFit.slot,-1);dollFit=null}
+function dollEnd(){if(dollFit)settle();dollOn=false;spin=null;for(let i=0;i<6;i++)worn[i]=wearing(i);redraw=true}
+doll.onpointerdown=e=>{spin={x:e.clientX,yaw};doll.setPointerCapture(e.pointerId)}
+doll.onpointermove=e=>{if(spin)yaw=yawTo=spin.yaw+(e.clientX-spin.x)*.012}
+doll.onpointerup=doll.onpointercancel=()=>spin=null
+function dollTick(dt){
+ dollOn=true
+ if(shop.page!=='gear')return
+ dollClock+=dt;dollWait-=dt
+ if(!gl&&dollWait>0&&!dollFit&&!spin)return
+ dollWait=.15
+ const q=min(2,devicePixelRatio||1),w=Math.round(doll.clientWidth*q),h=Math.round(doll.clientHeight*q)
+ if(!w)return
+ if(doll.width!==w||doll.height!==h){doll.width=w;doll.height=h}
+ yaw+=(yawTo-yaw)*(1-Math.exp(-dt*7))
+ const f=dollFit,b=sin(dollClock*2.4),at=player.position.clone(),turn=hero.rotation.y,lift=f&&f.to!==null&&f.slot>3?ease(f.age*3)*(1-ease((f.age-1.7)/.4)):0
+ if(f&&(f.age+=dt)>=(f.to===null?.4:FIT.time))settle()
+ // Pose parada; a partida refaz a pose sozinha ao voltar.
+ chest.position.y=1+.014*b;chest.rotation.set(0,0,0);face.rotation.set(-.16+.02*b,.05*sin(dollClock*.9),0);scarf.rotation.set(.08*b,0,0)
+ hands.forEach(({shoulder,elbow},i)=>{shoulder.rotation.set(i?-.12:-.2,0,(i?1:-1)*(.3+.02*b)+(i?1:-1)*lift*.9);elbow.rotation.x=-.3})
+ feet.forEach(({hip,knee},i)=>{hip.rotation.set(i?-.7*lift:0,0,i?.1:-.1);knee.rotation.x=i?.5*lift:0})
+ const keep=worn.slice(),hold=fit;fit=null
+ for(let i=0;i<6;i++)worn[i]=wearing(i)
+ dress()
+ if(dollFit){
+  const off=rootsOf(f.slot,f.from),on=rootsOf(f.slot,f.to)
+  for(const o of off)o.visible=f.age<.38
+  if(f.age<.38)scatter(off,f.slot,f.age)
+  for(const o of on)o.visible=f.age>.1
+  assemble(on,f.slot,f.age)
+ }
+ upper.visible=lower.visible=true
+ player.position.set(0,0,0);hero.rotation.y=yaw
+ shoot(doll,player,DH,DY,DT)
+ if(gl&&dollFit&&f.to!==null){
+  const c2=doll.getContext('2d'),on=rootsOf(f.slot,f.to),i=fitInfo(f),px=v=>{v.project(lens);return [(v.x+1)*w/2,(1-v.y)*h/2]},local=[[0,.55,.3],0,[0,.1,i.turn>2?-.7:.45],[.05,-.3,0],[0,-.15,.1],[0,-.2,.1]][f.slot]
+  let X=0,Y=0;for(const o of on){const [x,y]=px(o.parent.localToWorld(scratch.set(...local)));X+=x/on.length;Y+=y/on.length}
+  docking(c2,h/DH/2*.8,dollClock,f.age,[X,Y],null,[],i.color)
+ }
+ scene.add(player);player.position.copy(at);hero.rotation.y=turn
+ keep.forEach((v,i)=>worn[i]=v);fit=hold
+ if(gl)r.render(scene,cam)
 }
 // Brilhos discretos dos módulos ligados.
 function idleLights(){
@@ -562,6 +652,7 @@ function resetBot(){
  bot.visible=drop.visible=false;hp=100;respawn=hit=born=timer=0;auto=false;burst=[];pack.hidden=true;shop.close()
 }
 function inventory(){
+ if(fit||!term.hidden)return
  finishShot();clearInput();auto=false;power=0;shop.show()
 }
 pack.onclick=inventory
@@ -961,6 +1052,7 @@ function loop(now){
  let interval=now-last
  let elapsed=clamp((now-last)/1000,0,1.65);last=now
  if(!term.hidden)termTick(elapsed)
+ if(shop.open)dollTick(min(elapsed,.1));else if(dollOn)dollEnd()
  if(!mapShade.hidden||shop.open||!term.hidden){
  detail.reset()
  if(!term.hidden)redraw=false
@@ -1006,6 +1098,12 @@ function software(canvas){
  }
  }
  return {setPixelRatio(v){ratio=min(v,1.5)},setSize(w,h){canvas.width=w*ratio;canvas.height=h*ratio;dim=f.width=f.height=360;buf=g.createImageData(dim,dim);depth=new Float32Array(dim*dim)},
+ // Retrato de um objeto só, para o inventário.
+ portrait(ctx,root,w,h,half,y){
+ origin={x:0,z:-y*.694/.72};buf.data.fill(0);depth.fill(-100);root.updateMatrixWorld(true)
+ root.traverseVisible(o=>{if(o.isMesh)model(o,dim/2/half*.94)})
+ g.putImageData(buf,0,0);ctx.drawImage(f,(w-h)/2,-h*.04,h,h)
+ },
  render(){
  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,W,H)
  for(let root of [player,pet,relic,bot,drop,...foes.list.map(e=>e.root)].filter(o=>o.visible).sort((a,b)=>a.position.z-b.position.z)){

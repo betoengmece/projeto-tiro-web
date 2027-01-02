@@ -51,7 +51,7 @@ Chega-se pela placa no extremo oeste da rota 07, depois de examinar o fio novo p
 Escolhas feitas nesta versão, abertas a mudança:
 
 - Não há barra de vida. Um golpe empurra o viajante e interrompe a ação por um instante.
-- No inventário, tocar no espaço alterna entre a peça comum, os módulos baixados e vazio. Ao fechar, a troca aparece no corpo.
+- O inventário mostra o herói em 3D, seis espaços e uma mochila de 15 casas. As peças são arrastadas entre eles.
 - Bomba e frio não gastam fios, só têm tempo de recarga. Teclas Q e X, ou os botões na tela.
 - As travessias de gelo ficam salvas. A água sem congelar não.
 - Os monstros voltam a cada visita, menos a Comporta.
@@ -132,3 +132,11 @@ O terminal da estação entrega hoje todos os módulos, para avaliar como cada u
 - Cada módulo é uma entrada em `MODULES` e um modelo em `modules()`. Os pedaços criados com `piece(dx,dy,dz,…)` chegam daquela direção e se fecham na junta.
 - `gear.alt[espaço]` guarda o que está em uso: `false` é a peça comum, `true` o primeiro módulo e `2` o segundo.
 - Durante o encaixe os monstros param. Um toque pula a animação.
+
+#### Inventário
+
+- Toda imagem de item é um retrato do próprio modelo 3D (`shop.art.thumb` em `brasa.js`). Uma peça nova em `MODULES` ganha imagem sozinha; `views` só ajusta o ângulo.
+- Arrastar para o espaço certo ou para o herói equipa. Arrastar para a mochila guarda. Entre casas, troca de lugar. Espaço errado recusa e explica.
+- Um toque seleciona e mostra o botão Equipar ou Guardar, que também serve ao teclado.
+- Arrastar um fio até o Brasa troca o primeiro fio rompido. O Brasa não sai do braço.
+- A ordem da mochila fica em `gear.bag`. Partidas antigas recebem a lista ao abrir o inventário.
