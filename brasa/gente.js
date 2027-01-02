@@ -1,7 +1,7 @@
 // Gente e objetos do pátio de carga: modelos, falas e mercadorias.
 import * as T from './three.module.min.js'
-import {parts} from './inimigos.js?v=patio'
-import {JADE,TONHO} from './patio.js?v=patio'
+import {parts} from './inimigos.js?v=fonte'
+import {JADE,TONHO} from './patio.js?v=fonte'
 const {sin,cos,PI,max,abs,pow}=Math
 const tor=new T.TorusGeometry(1,.3,10,22),drum=new T.CylinderGeometry(1,1,2,20),brim=new T.CylinderGeometry(.97,1,2,30),skirt=new T.CylinderGeometry(.42,1,2,26)
 // Corpo nas mesmas proporções do viajante.

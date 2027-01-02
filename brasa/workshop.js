@@ -1,5 +1,5 @@
 import {pilotPercent} from './fire.js?v=piloto'
-import {MODULES} from './encaixes.js?v=patio'
+import {MODULES} from './encaixes.js?v=fonte'
 import {initGear,slots,parts,types,life,energy,replace,defense} from './gear.js?v=patio'
 const $=id=>document.getElementById(id)
 const key='brasa:arm:01'

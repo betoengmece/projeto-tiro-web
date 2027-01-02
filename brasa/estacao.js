@@ -106,7 +106,7 @@ export function drawCanal(c,S,ox,oy,W,H,t){
 // Placa, carcaça examinável e terminal. Desenhados na camada de efeitos.
 export function drawSign(c,x,y,S,text,on){
  c.fillStyle='#3a2a1e';c.fillRect(x-.08*S,y-1.5*S,.16*S,1.5*S)
- c.font='bold 12px system-ui';c.textAlign='center'
+ c.font='bold 12px Brasa,system-ui';c.textAlign='center'
  const w=Math.max(c.measureText(text).width+22,2*S)
  c.fillStyle=on?'#1e5a44':'#4a4438';c.strokeStyle=on?'#ffe29a':'#8d8572';c.lineWidth=2
  c.beginPath();c.moveTo(x-w/2-12,y-1.45*S);c.lineTo(x-w/2,y-1.45*S-13);c.lineTo(x+w/2,y-1.45*S-13);c.lineTo(x+w/2,y-1.45*S+13);c.lineTo(x-w/2,y-1.45*S+13);c.closePath();c.fill();c.stroke()

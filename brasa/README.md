@@ -107,6 +107,7 @@ Na raiz do repositório, execute `python3 -m http.server 8000` e abra [o jogo lo
 | [encaixes.js](encaixes.js) | Modelos dos módulos do corpo e animação que os conecta. |
 | [patio.js](patio.js) | Posições, bloqueio e pintura do chão do pátio. |
 | [gente.js](gente.js) | Personagens, objetos 3D do pátio, falas e mercadorias. |
+| [fonte/](fonte/) | Fonte Brasa em dois pesos e o script que a desenha. |
 | [efeitos.js](efeitos.js) | Jatos de água e frio, poças, geada e cristais. |
 
 Faça uma mudança pequena por vez, limitada a esta pasta. Na proposta de alteração, descreva o que o jogador faz, qual pista ou habilidade recebe e como você testou. Marque ideias de roteiro como propostas até serem decididas. Atualize a tabela de estado quando algo se tornar jogável.
@@ -167,3 +168,10 @@ Chega-se pela placa oeste da estação, depois de ler o registro. Depois da prim
 - Ao cair, o viajante volta à entrada do lugar com a vida cheia e sem perder nada.
 - Monstros e carcaças dão sucata, o dinheiro do Seu Tonho. Preços em `GOODS`, recompensas em `worth` e danos em `harm`.
 - Na rota 07 nada tira vida por enquanto.
+
+### Fonte Brasa
+
+Fonte original do jogo, de cantos cortados como chapa de metal. Cobre o português, números de largura igual e os símbolos da interface (♥ ✚ ◆ ▶ ◀ → ✓).
+
+- Use `Brasa,system-ui` no CSS e nos textos do canvas. Até o peso 599 vale a normal; a partir de 600, a forte.
+- Para mudar ou criar uma letra, edite o esqueleto em `fonte/gerar.py` e rode o script. Um caractere que não existe na fonte aparece com a letra do aparelho.

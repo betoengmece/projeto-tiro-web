@@ -1,5 +1,5 @@
-import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=patio'
-import {YARD,inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,ART,yard,blockYard,yardFloor} from './patio.js?v=patio'
+import {AREA,ROAD_SIGN,CLUE,ENTRY,RETURN,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,blockCanal,drawCanal,canal} from './estacao.js?v=fonte'
+import {YARD,inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,ART,yard,blockYard,yardFloor} from './patio.js?v=fonte'
 const {sin,cos,min,max,abs,floor,ceil,PI,hypot}=Math
 export const X=54,Z=68
 export const bounds=x=>inYard(x)?YARD:inStation(x)?AREA:{x0:-X,x1:X,z0:-Z,z1:Z}
@@ -346,7 +346,7 @@ export function mapView(c,p){
  }
  c.lineWidth=4;c.strokeStyle='#d3b684';c.beginPath();for(let z=-76;z<77;z++)c.lineTo(bend(z),z);c.stroke()
  c.restore()
- c.save();c.scale(w/300,h/378);c.textAlign='center';c.font='bold 13px system-ui';c.fillStyle='#fff8dc';c.shadowBlur=5;c.shadowColor='#000'
+ c.save();c.scale(w/300,h/378);c.textAlign='center';c.font='bold 13px Brasa,system-ui';c.fillStyle='#fff8dc';c.shadowBlur=5;c.shadowColor='#000'
  zones.forEach((n,i)=>c.fillText(n,[150,74,150,235,150][i],[43,139,215,139,338][i]))
  let x=150+p.x*2.7,y=189+p.z*2.7
  c.beginPath();c.arc(x,y,7,0,PI*2);c.fillStyle='#ff5522';c.strokeStyle='#fff';c.lineWidth=3;c.fill();c.stroke();c.restore()
@@ -356,7 +356,7 @@ function yardMap(c,p){
  c.fillStyle='#3a444c';c.fillRect(mx(YARD.x0),mz(YARD.z0),76*3.5,60*3.5)
  for(const o of all)if(inYard(o.x)&&o.r){c.fillStyle=o.art===ART.orange?'#c8703a':o.art===ART.teal?'#3f8a90':'#a08a6a';c.beginPath();c.arc(mx(o.x),mz(o.z),o.w*1.2,0,PI*2);c.fill()}
  c.fillStyle=yard.open?'#70ffb0':'#ff6a4a';c.fillRect(mx(GATE.x)-4,mz(-GATE.half),8,GATE.half*7)
- c.font='bold 13px system-ui';c.textAlign='center';c.fillStyle='#fff8dc';c.shadowBlur=4;c.shadowColor='#000'
+ c.font='bold 13px Brasa,system-ui';c.textAlign='center';c.fillStyle='#fff8dc';c.shadowBlur=4;c.shadowColor='#000'
  c.fillText('Pátio de Carga',150,40);c.fillText('Jade',mx(JADE.x),mz(JADE.z)-9);c.fillText('Seu Tonho',mx(TONHO.x),mz(TONHO.z)+17);c.fillText('Rádio',mx(RADIO.x),mz(RADIO.z)-9);c.textAlign='right';c.fillText(yard.open?'Passagem':'Bloqueio',mx(GATE.x)-9,mz(0)+5);c.textAlign='center'
  c.beginPath();c.arc(mx(p.x),mz(p.z),7,0,PI*2);c.fillStyle='#ff5522';c.strokeStyle='#fff';c.lineWidth=3;c.fill();c.stroke()
 }
@@ -366,7 +366,7 @@ function stationMap(c,p){
  c.fillStyle='#bb865198';for(const o of all)if(inStation(o.x)&&o.r){c.beginPath();c.arc(mx(o.x),mz(o.z),o.w*1.4,0,PI*2);c.fill()}
  c.fillStyle='#14110e';c.fillRect(mx(CANAL.x-CANAL.half),mz(AREA.z0),CANAL.half*6.8,60*3.4)
  c.fillStyle='#bfeaf2';for(const z of canal.bridges)c.fillRect(mx(CANAL.x-CANAL.half),mz(z-1.5),CANAL.half*6.8,10)
- c.font='bold 13px system-ui';c.textAlign='center';c.fillStyle='#fff8dc'
+ c.font='bold 13px Brasa,system-ui';c.textAlign='center';c.fillStyle='#fff8dc'
  c.fillText('Estação de Bombeamento',150,40);c.fillText('Entrada',mx(-168),mz(4));c.fillText('Canal',mx(CANAL.x),mz(AREA.z0)-6)
  c.beginPath();c.arc(mx(p.x),mz(p.z),7,0,PI*2);c.fillStyle='#ff5522';c.strokeStyle='#fff';c.lineWidth=3;c.fill();c.stroke()
 }

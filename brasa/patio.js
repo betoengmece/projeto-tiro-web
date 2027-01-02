@@ -27,5 +27,5 @@ export function yardFloor(c,i,j,n,h){
   for(const d of [-17,17]){c.fillStyle='#14110f';c.fillRect(0,y(z)+d-5,n,12);c.fillStyle='#8a5a3a';c.fillRect(0,y(z)+d-5,n,7);c.fillStyle='#d3c2a6';c.fillRect(0,y(z)+d-4,n,2)}
  }
  // Números de vaga gastos.
- if((i+j)%3===0){c.save();c.globalAlpha=.32;c.fillStyle='#e6dcc0';c.font='900 120px system-ui';c.textAlign='center';c.fillText(String(Math.abs(i*7+j*3)%30+1).padStart(2,'0'),n*.55,h*.72);c.globalCompositeOperation='destination-over';c.restore()}
+ if((i+j)%3===0){c.save();c.globalAlpha=.32;c.fillStyle='#e6dcc0';c.font='900 120px Brasa,system-ui';c.textAlign='center';c.fillText(String(Math.abs(i*7+j*3)%30+1).padStart(2,'0'),n*.55,h*.72);c.globalCompositeOperation='destination-over';c.restore()}
 }

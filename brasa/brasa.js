@@ -1,14 +1,14 @@
 import {defense,energy,loot,nextRepair,pulse,replace} from './gear.js?v=patio'
-import {prepare,landscape,collide,mapView,bounds,terrain,openGate,addArt} from './world.js?v=patio'
+import {prepare,landscape,collide,mapView,bounds,terrain,openGate,addArt} from './world.js?v=fonte'
 import {flame} from './fire.js?v=piloto'
-import {LIFE,water as waterJet,frost,flake,stain,cluster,blaze,smoke,slick,pull} from './efeitos.js?v=patio'
-import {MODULES,modules,lights,assemble,scatter,pieces,docking,arc,FIT} from './encaixes.js?v=patio'
-import {workshop} from './workshop.js?v=patio'
+import {LIFE,water as waterJet,frost,flake,stain,cluster,blaze,smoke,slick,pull} from './efeitos.js?v=fonte'
+import {MODULES,modules,lights,assemble,scatter,pieces,docking,arc,FIT} from './encaixes.js?v=fonte'
+import {workshop} from './workshop.js?v=fonte'
 import {bake,glow,setText,quality} from './perf.js?v=estacao'
-import {enemies,worth} from './inimigos.js?v=patio'
-import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal,drawRack} from './estacao.js?v=patio'
-import {inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,STATION_WEST,yard} from './patio.js?v=patio'
-import {people,props,GOODS,script} from './gente.js?v=patio'
+import {enemies,worth} from './inimigos.js?v=fonte'
+import {ROAD_SIGN,CLUE,ENTRY,RETURN,ROAD_BACK,PUMP,COLD,CANAL,LOG,WEST_SIGN,inStation,canal,bridged,pour,freeze,drawSign,drawClue,drawTerminal,drawRack} from './estacao.js?v=fonte'
+import {inYard,Y_ENTRY,Y_RETURN,JADE,TONHO,FIRE,GATE,RADIO,Y_WEST,YARD_SIGN,STATION_WEST,yard} from './patio.js?v=fonte'
+import {people,props,GOODS,script} from './gente.js?v=fonte'
 import * as T from './three.module.min.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),back=$('ground').getContext('2d',{alpha:false}),c=$('fx').getContext('2d'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true}),r=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):software(canvas),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,90)
 const {sin,cos,PI,abs,min,max,sqrt,atan2}=Math,clamp=(x,a=0,b=1)=>max(a,min(x,b)),ease=a=>(a=clamp(a))*a*(3-2*a)
@@ -471,9 +471,9 @@ function fitLights(){
  const a=min(1,fit.age*4,(FIT.time-fit.age)*5),y=H*.77
  c.save();c.globalAlpha=max(0,a);c.textAlign='center'
  c.fillStyle='#08161dea';c.strokeStyle=info.color;c.lineWidth=1.5;c.beginPath();c.roundRect(W/2-125,y-36,250,72,12);c.fill();c.stroke()
- c.fillStyle=info.color;c.font='bold 12px monospace';c.fillText(info.place.toUpperCase(),W/2,y-15)
- c.fillStyle='#fff';c.font='800 20px system-ui';c.fillText(info.name,W/2,y+8)
- c.fillStyle='#b9cdd4';c.font='600 12px system-ui';c.fillText(fit.age<FIT.lock?'Conectando…':info.live?'Conectado':'Conectado · só visual por enquanto',W/2,y+26)
+ c.fillStyle=info.color;c.font='bold 12px Brasa,monospace';c.fillText(info.place.toUpperCase(),W/2,y-15)
+ c.fillStyle='#fff';c.font='800 20px Brasa,system-ui';c.fillText(info.name,W/2,y+8)
+ c.fillStyle='#b9cdd4';c.font='600 12px Brasa,system-ui';c.fillText(fit.age<FIT.lock?'Conectando…':info.live?'Conectado':'Conectado · só visual por enquanto',W/2,y+26)
  c.restore()
 }
 // ---------------------------------------------------------------- retratos 3D do inventário
@@ -923,7 +923,7 @@ function labels(){
  fires()
  indicators()
  monsters()
- for(const f of floats){const u=(t-f.born)/1.1,[x,y]=screen(f);c.globalAlpha=1-u*u;c.font='900 '+Math.round(20+6*max(0,1-u*5))+'px system-ui';c.textAlign='center';c.strokeStyle='#14100c';c.lineWidth=4;c.strokeText(f.text,x,y-u*34);c.fillStyle=f.color;c.fillText(f.text,x,y-u*34);c.globalAlpha=1}
+ for(const f of floats){const u=(t-f.born)/1.1,[x,y]=screen(f);c.globalAlpha=1-u*u;c.font='900 '+Math.round(20+6*max(0,1-u*5))+'px Brasa,system-ui';c.textAlign='center';c.strokeStyle='#14100c';c.lineWidth=4;c.strokeText(f.text,x,y-u*34);c.fillStyle=f.color;c.fillText(f.text,x,y-u*34);c.globalAlpha=1}
  let o=drop.visible?drop:bot.visible?bot:null
  if(!o)return
  let [x,y]=screen(o.position),ch=o===drop
@@ -933,7 +933,7 @@ function labels(){
  let xx=clamp(x,54,W-54),yy=clamp(y,89,H-126)
  c.save();c.translate(xx,yy)
  c.fillStyle='#0a1928e8';c.beginPath();c.roundRect(-48,-20,96,37,11);c.fill()
- c.textAlign='center';c.font='bold 13px system-ui';c.fillStyle=ch?'#70ffdc':'white';c.fillText(ch?(shop.data.owned?'◆ FIO':'CHIP + FIO'): 'Sucatinha',0,ch?3:-3)
+ c.textAlign='center';c.font='bold 13px Brasa,system-ui';c.fillStyle=ch?'#70ffdc':'white';c.fillText(ch?(shop.data.owned?'◆ FIO':'CHIP + FIO'): 'Sucatinha',0,ch?3:-3)
  if(!ch){c.fillStyle='#4c5158';c.fillRect(-37,4,74,6);c.fillStyle=hit?'#fff79d':'#ff7752';c.fillRect(-37,4,74*max(0,hp/100),6)}
  if(off){c.rotate(atan2(y-yy,x-xx));c.fillStyle='white';c.beginPath();c.moveTo(53,-6);c.lineTo(62,0);c.lineTo(53,6);c.fill()}
  c.restore()
@@ -948,8 +948,8 @@ function places(){
   for(const n of folk){
    const [x,y]=screen({...n.at,y:0}),d=Math.hypot(p.x-n.at.x,p.z-n.at.z);if(x<-60||x>W+60||y<-20||y>H+120)continue
    const top=y-S*2.35,mark=n.id==='jade'&&(!story.met||story.radio&&!story.told)
-   if(mark){const b=top-16-4*abs(sin(t*3));glow(c,x,b,22,22,'#ffd24a88');c.fillStyle='#ffe27a';c.strokeStyle='#2a1c08';c.lineWidth=4;c.font='900 30px system-ui';c.textAlign='center';c.strokeText('!',x,b+10);c.fillText('!',x,b+10)}
-   else if(d<7){c.font='bold 12px system-ui';c.textAlign='center';const w=c.measureText(n.name).width+16;c.fillStyle='#0a1928d8';c.beginPath();c.roundRect(x-w/2,top-18,w,19,7);c.fill();c.fillStyle=n.color;c.fillText(n.name,x,top-4)}
+   if(mark){const b=top-16-4*abs(sin(t*3));glow(c,x,b,22,22,'#ffd24a88');c.fillStyle='#ffe27a';c.strokeStyle='#2a1c08';c.lineWidth=4;c.font='900 30px Brasa,system-ui';c.textAlign='center';c.strokeText('!',x,b+10);c.fillText('!',x,b+10)}
+   else if(d<7){c.font='bold 12px Brasa,system-ui';c.textAlign='center';const w=c.measureText(n.name).width+16;c.fillStyle='#0a1928d8';c.beginPath();c.roundRect(x-w/2,top-18,w,19,7);c.fill();c.fillStyle=n.color;c.fillText(n.name,x,top-4)}
   }
   if(gateFire){const k=min(1,(t-gateFire)*.8)*(t-gateFire>3.2?max(0,1-(t-gateFire-3.2)/3):1);for(let i=-2;i<=2;i++)at({x:GATE.x+.2*sin(i*3),z:.4+i*.35},(c,x,y,S)=>blaze(c,x+i*S*.95,y-S*.15*k,S*1.5,t,i+5,k,.9));at({x:GATE.x,z:0},(c,x,y,S)=>smoke(c,x,y-S,S,t,.3,k))}
  }else
@@ -1001,11 +1001,11 @@ function monsters(){
    else{const k=clamp(1-e.timer/.9);back.save();back.globalAlpha=1-k;back.strokeStyle='#e8d8b8';back.lineWidth=S*.16*(1-k);back.beginPath();back.ellipse(a,b,R*(.5+k),R*.72*(.5+k),0,0,7);back.stroke();for(let i=0;i<16;i++){const q=i*.393;glow(back,a+cos(q)*R*(.4+k*.9),b+sin(q)*R*.65*(.4+k*.9),S*.5,S*.35,'#8a7a62a0')}back.restore()}
   }
   if(e.lit>0)for(let i=0;i<3;i++)blaze(c,x+(i-1)*e.k.r*S*.6,y-S*(.3+.25*(i%2)),S*.7,t,i*3,.9,.8)
-  if(e.state==='aim'){c.fillStyle='#ffdf5a';c.font='bold 22px system-ui';c.textAlign='center';c.fillText('!',x,y-S*e.k.tall*.78-22)}
+  if(e.state==='aim'){c.fillStyle='#ffdf5a';c.font='bold 22px Brasa,system-ui';c.textAlign='center';c.fillText('!',x,y-S*e.k.tall*.78-22)}
   if(e.type!=='guarda'&&e.type!=='guindaste'&&e.hp===e.k.hp&&Math.hypot(e.pos.x-p.x,e.pos.z-p.z)>8)continue
   const top=y-S*e.k.tall*.78-10
   c.fillStyle='#0a1928e8';c.fillRect(x-36,top-14,72,22)
-  c.fillStyle='white';c.font='bold 11px system-ui';c.textAlign='center';c.fillText(e.k.name,x,top-3)
+  c.fillStyle='white';c.font='bold 11px Brasa,system-ui';c.textAlign='center';c.fillText(e.k.name,x,top-3)
   c.fillStyle='#4c5158';c.fillRect(-30+x,top+1,60,4);c.fillStyle=e.hit?'#fff79d':e.k.bar;c.fillRect(x-30,top+1,60*max(0,e.hp/e.k.hp),4)
  }
 }
@@ -1315,7 +1315,9 @@ function loop(now){
  draw();requestAnimationFrame(loop)
 }
 function draw(){redraw=false;frameCamera();ground();overlay();labels();r.render(scene,cam)}
-prepare().then(()=>{addArt(props({ell,block,band,group}).map(picture));if(story.path)openGate();redraw=true;restart();requestAnimationFrame(loop)}).catch(err=>{console.error(err);hint.textContent='Não foi possível abrir a estrada. Recarregue a página.'})
+// A fonte precisa estar pronta antes do primeiro texto no canvas; sem ela, o jogo segue com a do aparelho.
+const letters=Promise.race([Promise.all(['500 16px Brasa','800 16px Brasa'].map(f=>document.fonts?.load(f))).catch(()=>{}),new Promise(ok=>setTimeout(ok,2500))])
+Promise.all([prepare(),letters]).then(()=>{addArt(props({ell,block,band,group}).map(picture));if(story.path)openGate();redraw=true;restart();requestAnimationFrame(loop)}).catch(err=>{console.error(err);hint.textContent='Não foi possível abrir a estrada. Recarregue a página.'})
 function software(canvas){
  const c=canvas.getContext('2d'),f=document.createElement('canvas'),g=f.getContext('2d')
  let ratio=1,bg,cache=new Map(),dim,buf,depth
